@@ -5,6 +5,8 @@ import random
 import logging
 import os
 from armors import Armor
+from strength import stat_cap, grip_check
+from zone_hp import BASE_ZONES, SPREAD_EXCLUDED, SPREAD_FLOOR, spread_damage, total_hp as zones_total, VITAL_ZONES
 
 logging.basicConfig(level=logging.DEBUG, format='%(asctime)s - %(levelname)s - %(message)s')
 
@@ -15,7 +17,7 @@ class Character:
         self.gender = ""
         self.class_name = ""
         self.background = ""
-        self.total_hp = 0
+        self.total_hp = 100  # derived: always sum(body_parts); kept for compatibility
         self.max_stamina = 0
         self.stamina = 0
         self.bleeding = 0
@@ -33,11 +35,8 @@ class Character:
         self.weapon = {}
         self.armor = []
         self.shield = None
-        self.body_parts = {
-            "left_lower_leg": 2, "right_lower_leg": 2, "left_upper_leg": 4, "right_upper_leg": 4,
-            "stomach": 3, "chest": 6, "left_lower_arm": 1, "right_lower_arm": 1,
-            "left_upper_arm": 2, "right_upper_arm": 2, "head": 2, "throat": 1, "groin": 1
-        }
+        self.body_parts = dict(BASE_ZONES)  # 13 zones, sum = total HP
+        self.max_body_parts = dict(BASE_ZONES)
         self.compromised_limbs = []
         self.pain_penalty = 0
         self.mobility_penalty = 0
@@ -56,10 +55,18 @@ class Character:
         self.corruption_level = 0
         self.stress_level = 0
         self.weapon_skill = 0
+        self.ballistic_skill = 0
         self.faith = 0
+        self.virtue = 0  # GM-only, Crusader Knights (rules/virtue_rules.json)
+        self.piety = 0  # GM-only
+        self.corruption_peak = 0  # marks are permanent (scripts/corruption.py)
         self.reputation = 0
         self.grapple_committed = False
         self.grappled_by = None
+        self.talents = []
+        self.flaws = []
+        self.progression = {}  # per-character use counters and mastery (scripts/progression.py)
+        self.iron_thewed_used = False
         self.stunned = False
         self.skip_turn = False
         self.health = self.total_hp
@@ -77,36 +84,49 @@ class Character:
         self.rune_craft = 0  # For Iron Covenant
         self.brine_marks = 0  # For Daughters of the Drowned Moon
 
-    def receive_damage(self, damage):
+    def receive_damage(self, damage, damage_type=None):
+        """Normal (spread) hit. If a damage type is given and armour is worn, the
+        weighted-average armour reduces it first (docs/ZONE_DAMAGE.md); then
+        Toughness // 5 reduces it; the remainder is spread over the body."""
         if not self.alive:
             return
-        total_damage = max(0, damage - (self.toughness // 5))
-        if total_damage >= sum(hp for hp in self.body_parts.values() if hp > 0):
-            self.die()
-        else:
-            self.distribute_damage(total_damage)
+        if damage_type:
+            from armor_system import worn_pieces, armor_vs_spread
+            pieces = worn_pieces(self)
+            if pieces:
+                damage = armor_vs_spread(pieces, damage, damage_type)["remainder"]
+        self.distribute_damage(max(0, damage - (self.toughness // 5)))
 
     def distribute_damage(self, damage):
-        valid_parts = [part for part, hp in self.body_parts.items() if hp > 0]
-        if not valid_parts:
-            self.die()
-            return
-        damage_per_part = max(1, damage // max(1, len(valid_parts) // 2))
-        hit_parts = random.sample(valid_parts, min(len(valid_parts), 2))
-        for part in hit_parts:
-            self.body_parts[part] -= damage_per_part
+        maximum = getattr(self, "max_body_parts", None) or dict(BASE_ZONES)
+        for part, dmg in spread_damage(self.body_parts, maximum, damage, SPREAD_EXCLUDED, SPREAD_FLOOR).items():
+            self.body_parts[part] -= dmg
             if self.body_parts[part] <= 0:
-                self.body_parts[part] = 0
-                self.on_part_crippled(part)
+                self._zone_destroyed(part)
+        self._sync_hp()
 
     def take_damage_to_zone(self, zone, damage):
+        """Aimed hit that landed: full damage to one zone, floored at 0."""
         if zone in self.body_parts:
-            self.body_parts[zone] -= damage
-            if self.body_parts[zone] <= 0:
-                self.body_parts[zone] = 0
-                self.on_part_crippled(zone)
+            self.body_parts[zone] = max(0, self.body_parts[zone] - damage)
+            if self.body_parts[zone] == 0:
+                self._zone_destroyed(zone)
+            self._sync_hp()
         else:
             print(f"⚠️ Invalid zone: {zone}")
+
+    def _zone_destroyed(self, part):
+        self.body_parts[part] = 0
+        if part in VITAL_ZONES:
+            if self.alive:
+                self.die()
+        elif part not in self.compromised_limbs:
+            self.on_part_crippled(part)
+
+    def _sync_hp(self):
+        self.total_hp = zones_total(self.body_parts)
+        if self.total_hp <= 0 and self.alive:
+            self.die()
 
     def on_part_crippled(self, part):
         self.compromised_limbs.append(part)
@@ -237,6 +257,7 @@ class Character:
     def progress_stat(self, stat, amount):
         current = getattr(self, stat, 0)
         max_stat = load_stats(self.race, self.gender)["max_stats"].get(stat, 50)
+        max_stat = stat_cap(max_stat, self.race, self.gender, stat, getattr(self, "talents", []))
         new_value = min(current + amount, max_stat)
         setattr(self, stat, new_value)
         print(f"📈 {self.name}'s {stat} increases by {amount} to {new_value}!")
@@ -245,9 +266,14 @@ class Character:
         min_str = weapon.get("min_STR", 10)
         size_class = weapon.get("size_class", "medium")
         grip_size = weapon.get("grip_size", "standard")
-        if self.strength < min_str:
+        # Grip Demand (docs/STRENGTH.md): below min_STR you can still wield it, with penalties.
+        # More than 15 points short = too heavy to fight with at all.
+        self.grip = grip_check(self.strength, self.gender, weapon.get("min_STR", 0))
+        if self.strength < min_str - 15:
             print(f"⚠️ {self.name} lacks strength to wield {weapon['name']} (needs {min_str} STR)!")
             return False
+        if not self.grip["ok"]:
+            print(f"⚠️ {self.name} struggles with {weapon['name']} (needs {min_str} STR): parry {self.grip['parry_penalty']}, stamina x{self.grip['stamina_mult']:.1f}, can be disarmed on a failed parry.")
         if self.mass > 150 and size_class == "small":  # Ogres can't use small weapons
             print(f"⚠️ {self.name}'s grip too large for {weapon['name']}!")
             return False
@@ -257,31 +283,19 @@ class Character:
         return True
 
     def consume_food(self, calories):
-        self.calories_consumed += calories
-        if self.race == "Ogre" and self.calories_consumed < 6000:
-            self.hunger_level += 1
-            if self.hunger_level >= 3:
-                print(f"⚠️ {self.name} hungers—10% chance to attack ally.")
-                if random.random() < 0.1 and self.allies:
-                    ally = random.choice(self.allies)
-                    print(f"🍖 {self.name} attacks {ally.name} in hunger!")
-                    limb = random.choice(["left_upper_arm", "right_upper_arm"])
-                    ally.take_damage_to_zone(limb, 20)
-                    ally.bleeding_rate += 1.0
-                    ally.pain_penalty += 10
-                    ally.stress_level += 10
-                    self.health = min(self.total_hp, self.health + 5)
-                    print(f"🩸 {ally.name} bleeds and suffers pain! {self.name} gains 5 HP from flesh!")
-                    roll = random.randint(1, 100)
-                    threshold = (ally.willpower // 5) + 30 - ally.pain_penalty // 2 - ally.stress_level // 10
-                    if roll > threshold:
-                        print(f"💔 {ally.name} panics from the attack and may flee!")
-                        ally.in_combat = False if "elite" not in ally.tags else ally.in_combat
+        """Ogre hunger is run by scripts/ogre_hunger.py (hidden numbers, day tick); this only logs food."""
+        import ogre_hunger
+        ogre_hunger.eat(self, calories)
 
     def reset_daily(self):
-        if self.race == "Ogre" and self.calories_consumed < 6000:
-            self.hunger_level += (6000 - self.calories_consumed) // 1000
-        self.calories_consumed = 0
+        """Kept for old scripts; the real day step is time_loop.day_tick -> ogre_hunger.day_end."""
+        import ogre_hunger
+        if ogre_hunger.is_ogre(self):
+            st = ogre_hunger.state(self)
+            short = ogre_hunger.H["daily_need_kcal"] - st["kcal_today"]
+            st["points"] = max(0, st["points"] + max(0, -(-short // 1000)))
+            st["kcal_today"] = 0
+            ogre_hunger._mirror(self)
 
 def load_stats(race, gender):
     path = os.path.join(os.path.dirname(__file__), "../rules/stats.json")

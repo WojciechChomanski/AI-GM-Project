@@ -4,7 +4,7 @@
 """
 Grimdark Village Rescue – battle loop with:
 - Aimed strikes to body parts (zones) with number OR name entry
-- Flat aimed penalty (rules-driven) with DEX relief (no per-zone extra)
+- Aimed penalty (rules-driven, -30; -40 for head/throat/groin) with DEX relief
 - Critical hits and critical misses -> riposte
 - Stamina regen/costs + durability + 2H+shield enforcement
 - Sorceress spell system
@@ -26,29 +26,33 @@ import random
 from pathlib import Path
 from collections import defaultdict
 
-# ====================== GLOBAL ORGANIC PROGRESSION SYSTEM ======================
+# ====================== ORGANIC PROGRESSION (per character) ======================
+# Counters now live on each character (character.progression), not in one shared dict.
+# Rules: scripts/progression.py and docs/PROGRESSION.md (x2 uses near cap, 1 point/stat/session, talent speed).
+try:
+    from AI_GM_Project.scripts import progression as _prog
+except ImportError:
+    import progression as _prog
+
+
 class GlobalProgression:
-    def __init__(self):
-        self.use_counters = defaultdict(int)
+    """Kept for the existing call sites; stores everything per character."""
 
     def record_action(self, character, stat_name: str, intensity: int = 1):
-        self.use_counters[stat_name] += intensity
+        _prog.record_use(character, stat_name, intensity)
 
     def check_for_growth(self, character):
-        messages = []
-        stats_data = load_stats(character.race, character.gender)
-        max_stats = stats_data.get("max_stats", {})
-        for stat, uses in list(self.use_counters.items()):
-            current = getattr(character, stat, 30)
-            cap = max_stats.get(stat, 50)
-            if current >= cap: continue
-            threshold = 30 + (current - 30) * 12   # 30 first, +12 per level
-            if uses >= threshold:
-                new_value = current + 1
-                setattr(character, stat, new_value)
-                self.use_counters[stat] = 0
-                messages.append(f"✨ {character.name}'s {stat.replace('_', ' ')} improved to {new_value}!")
-        return messages
+        def cap(c, stat):
+            base = load_stats(c.race, c.gender).get("max_stats", {}).get(stat, 50)
+            try:
+                from AI_GM_Project.scripts.strength import stat_cap
+            except ImportError:
+                from strength import stat_cap
+            return stat_cap(base, c.race, c.gender, stat, getattr(c, "talents", []) or [])
+        return [f"✨ {m}" for m in _prog.check_growth(character, cap)]
+
+    def new_session(self, character):
+        _prog.new_session(character)
 
 global_progress = GlobalProgression()
 # ====================== END GLOBAL PROGRESSION ======================
@@ -59,6 +63,9 @@ from AI_GM_Project.scripts.combat_engine import (
     enforce_two_handed_and_shield, spend_stamina, regen_stamina,
     init_morale, morale_event, check_rout, aimed_attack_penalty
 )
+
+from zone_hp import aimed_penalty, AIMED_PENALTY_DEFAULT
+from durability import (Wear, WEAPON_LOSS_PER_ATTACK, WEAPON_LOSS_ON_PARRY, weapon_damage_after_wear)
 
 # ========= Logging setup =========
 logging.basicConfig(level=logging.DEBUG, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -139,7 +146,8 @@ overlay_weapons_from_json()
 DEFAULT_ARMORS = {
     "Light_Light": ("Padded Cloth", 5),
     "Light_Heavy": ("Light Chainmail", 10),
-    "Medium_Heavy": ("Half Plate", 20),
+    "Medium_Heavy": ("Breastplate", 13),
+    "Heavy_Light": ("Half Plate", 16),
     "Heavy_Heavy": ("Siege Plate", 35),
 }
 
@@ -320,7 +328,9 @@ def init_weapon_state(unit):
         dur = unit["weapon"].get("durability")
     if dur is None:
         dur = DEFAULT_DURABILITY.get(wpn, 50)
-    unit["_weapon_durability"] = int(dur)
+    unit["_weapon_durability"] = float(dur)
+    # permanent wear: original max = the starting durability (see docs/DURABILITY.md)
+    unit["_weapon_wear"] = Wear(float(dur))
 
 def init_combatants(units):
     roster = list(units)
@@ -337,30 +347,56 @@ def base_damage_for(unit):
         else:
             w = unit.get("weapon")
     w = (str(w or "")).lower()
-    return WEAPON_DAMAGE.get(w, 8)
+    base = WEAPON_DAMAGE.get(w, 8)
+    wear = unit.get("_weapon_wear")
+    if wear is None:
+        return base
+    # worn weapons hit softer: -1 per 10 base damage per 10% of max durability lost (placeholder)
+    broken = float(unit.get("_weapon_durability", 1)) <= float((rules.get("weapon_durability") or {}).get("break_threshold", 0))
+    return weapon_damage_after_wear(base, wear.quality_steps(), destroyed=wear.destroyed or broken)
+
+def repair_weapon_durability(unit, points):
+    """Restore weapon durability, never above the CURRENT maximum (permanent wear, see
+    scripts/durability.py). A destroyed weapon (current max 0) cannot be repaired.
+    Returns the new durability."""
+    wear = unit.get("_weapon_wear")
+    if wear is None:
+        return unit.get("_weapon_durability", 0)
+    unit["_weapon_durability"] = wear.repair(float(unit.get("_weapon_durability", 0)), points)
+    return unit["_weapon_durability"]
 
 def weapon_label_for_log(wpn):
     return str(wpn or "weapon")
 
-def apply_durability_tick(attacker, round_log):
+def apply_durability_tick(attacker, round_log, kind="attack"):
+    """Weapon wear: 0.5 per attack, 1.0 per parry (combat_rules.json weapon_durability).
+    Every 30% of the CURRENT maximum worn away permanently lowers the maximum by 5% of the
+    original (scripts/durability.py). At current maximum 0 the weapon is destroyed."""
     w = attacker.get("_weapon_type")
     if not w: return
-    attacker["_weapon_durability"] = max(0, int(attacker.get("_weapon_durability", DEFAULT_DURABILITY.get(w, 50))) - 1)
+    wear = attacker.get("_weapon_wear")
+    if wear is None:
+        attacker["_weapon_wear"] = wear = Wear(float(attacker.get("_weapon_durability", DEFAULT_DURABILITY.get(w, 50))))
+    if wear.destroyed or float(attacker.get("_weapon_durability", 1)) <= 0: return
+    loss_cfg = (rules.get("weapon_durability") or {})
+    loss = float(loss_cfg.get("loss_on_parry", WEAPON_LOSS_ON_PARRY) if kind == "parry"
+                 else loss_cfg.get("loss_per_attack", WEAPON_LOSS_PER_ATTACK))
+    cur = float(attacker.get("_weapon_durability", wear.current_max))
+    new = max(0.0, cur - loss)
+    if wear.lose(cur - new):
+        new = wear.clamp(new)
+    attacker["_weapon_durability"] = new
     label = weapon_label_for_log(w)
-    round_log.append(f"⚔️ {attacker['name']}'s {label} durability: {attacker['_weapon_durability']}")
+    round_log.append(f"⚔️ {attacker['name']}'s {label} durability: {new:g}/{wear.current_max:g}")
+    if wear.destroyed or new <= 0:
+        round_log.append(f"💥 {attacker['name']}'s {label} is destroyed!" if wear.destroyed
+                         else f"⚠️ {attacker['name']}'s {label} is worn through (0 durability).")
 
 # ========= Stance / rolls =========
-def stance_mods(stance):
-    stance = (stance or "neutral").lower()
-    atk = 0
-    df = 0
-    if stance == "offensive":
-        atk += 10
-        df -= 10
-    elif stance == "defensive":
-        atk -= 10
-        df += 10
-    return atk, df
+def stance_mods(stance, weapon=None):
+    """(attack, defence) from rules/stances.json / weapon_stances.json (one source: combat_techniques)."""
+    from combat_techniques import stance_modifiers
+    return stance_modifiers(stance, weapon)
 
 # ——— Aimed zones and difficulty ———
 AIM_ZONES = [
@@ -422,7 +458,13 @@ def attack_roll(attacker, attack_stance, target, target_stance, attack_type="nor
     dex_mod = dex // 10
 
     aimed_pen_rules = aimed_attack_penalty(attacker, rules) if str(attack_type).lower().startswith("aim") else 0
-    total_aimed_pen = aimed_pen_rules
+    # Narrow targets (head, throat, groin) are harder: -40 instead of the -30 base (zone_hp.aimed_penalty).
+    # The engine's aimed_attack_penalty gives the base (-30, with DEX relief); add only the zone's extra.
+    zone_extra = 0
+    if aimed_zone and str(attack_type).lower().startswith("aim"):
+        base_pen = int(((rules.get("aimed_attack") or {}).get("base_penalty", AIMED_PENALTY_DEFAULT)))
+        zone_extra = aimed_penalty(aimed_zone) - base_pen
+    total_aimed_pen = aimed_pen_rules + zone_extra
 
     stress_mod = -int(attacker.get("stress_level", 0))
     pain_pct = 0
@@ -723,6 +765,7 @@ def run_combat(player, enemies, label):
                 else:
                     print("❌ Attack misses or is defended!")
                     spend_stamina(target, "parry", "neutral", None, rules, round_log)
+                    apply_durability_tick(target, round_log, kind="parry")
                     if calc["atk_roll"] <= crit_lo:
                         round_log.append("⚡ Riposte! Your blunder opens you up!")
                         e_stance_r = "offensive"
@@ -820,6 +863,7 @@ def run_combat(player, enemies, label):
             else:
                 print("❌ Enemy attack misses or is defended!")
                 spend_stamina(player, "parry", "neutral", None, rules, round_log)
+                apply_durability_tick(player, round_log, kind="parry")
                 if calc_e["atk_roll"] <= crit_lo:
                     round_log.append("⚡ Riposte! You punish their mistake!")
                     p_stance_r = "offensive"
