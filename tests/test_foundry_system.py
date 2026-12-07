@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import build_foundry_packs as B  # noqa: E402
 
 SYS = os.path.join(ROOT, "foundry", "system", "breath-and-the-veil")
-HIDDEN = re.compile(r"^(faith|virtue|piety|holy_?fury\w*|corruption\w*|stress\w*|reputation\w*|suspicion\w*|church_favour|hunter_zeal|hunter_greed|political_cost)$", re.I)
+HIDDEN = re.compile(r"^(faith|virtue|piety|holy_?fury\w*|corruption\w*|stress\w*|reputation\w*|suspicion\w*|church_favour|hunter_zeal|hunter_greed|political_cost|rule_ward|stain_ledger|virtue_ceiling|venial_stain\w*|grave_stain\w*|rule_kept\w*|stain_weight|open_grave\w*|rule_of_life)$", re.I)
 
 
 def manifest():
@@ -278,6 +278,7 @@ def test_gear_pack_includes_shield_catalogue(tmp_path):
     _, docs = built(tmp_path)
     by_id = {d["system"]["source_id"]: d for d in docs["gear"]}
     keys = ["buckler", "targe", "round_shield", "heater", "kite", "pavise"]
+    prefix = "systems/breath-and-the-veil/assets/icons/items/shields/"
     for key in keys:
         d = by_id[key]
         assert d["type"] == "gear"
@@ -285,3 +286,41 @@ def test_gear_pack_includes_shield_catalogue(tmp_path):
         assert d["system"]["rules"]["item_kind"] == "shield"
         assert d["system"]["weight"] > 0
         assert d["system"]["source_file"] == "rules/shields.json"
+    # PR 40 shipped heater and round_shield icons; the other four keep the default.
+    assert by_id["heater"]["img"] == prefix + "heater.webp"
+    assert by_id["round_shield"]["img"] == prefix + "round_shield.webp"
+    for key in ("buckler", "targe", "kite", "pavise"):
+        assert by_id[key]["img"] == "icons/svg/shield.svg"
+
+
+def test_weapon_and_armor_items_carry_the_chatgpt_icons(tmp_path):
+    """Items with a matched icon point at assets/icons/items/..., every such path exists, the rest keep the default."""
+    _, docs = built(tmp_path)
+    prefix = "systems/breath-and-the-veil/assets/icons/items/"
+    for pack, default in (("weapons", "icons/svg/sword.svg"), ("armor", "icons/svg/shield.svg")):
+        with_art = 0
+        for d in docs[pack]:
+            if d["img"] == default:
+                continue
+            assert d["img"].startswith(prefix + pack + "/") and d["img"].endswith(".webp"), d["img"]
+            path = os.path.join(SYS, d["img"].split("systems/breath-and-the-veil/", 1)[1])
+            assert os.path.isfile(path) and os.path.getsize(path) > 0, d["img"]
+            with_art += 1
+        assert with_art > 0, pack
+    by_id = {d["system"]["source_id"]: d for d in docs["weapons"]}
+    assert by_id["arming_sword"]["img"] == prefix + "weapons/arming_sword.webp"
+    assert by_id["greatsword"]["img"] == prefix + "weapons/greatsword.webp"  # approved stand-in
+    assert by_id["sling"]["img"] == "icons/svg/sword.svg"
+    assert by_id["atlatl"]["img"] == "icons/svg/sword.svg"
+    assert sum(1 for d in docs["weapons"] if d["img"].startswith(prefix)) == 69
+    armour = {d["system"]["source_id"]: d for d in docs["armor"]}
+    assert armour["Heavy_Heavy.dwarven"]["img"] == prefix + "armor/heavy_heavy-dwarven.webp"
+    assert armour["Unarmored.standard"]["img"] == "icons/svg/shield.svg"
+
+
+def test_chatgpt_portraits_ship_without_crusader_heraldry_on_dwarves():
+    art = os.path.join(SYS, "assets", "portraits", "art")
+    names = set(os.listdir(art))
+    assert "human-crusader-knight-battlefield-dusk.webp" in names
+    assert "dwarf-warrior-hammer-dusk.webp" in names
+    assert "dwarf-warrior-axe-dusk.webp" not in names  # red-cross tabard on a dwarf
