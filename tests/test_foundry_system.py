@@ -274,6 +274,24 @@ def test_actor_model_has_the_thirteen_official_zones():
     assert "scaledZones" in char and "pyRound" in char
 
 
+def test_gear_pack_includes_shield_catalogue(tmp_path):
+    _, docs = built(tmp_path)
+    by_id = {d["system"]["source_id"]: d for d in docs["gear"]}
+    keys = ["buckler", "targe", "round_shield", "heater", "kite", "pavise"]
+    prefix = "systems/breath-and-the-veil/assets/icons/items/shields/"
+    for key in keys:
+        d = by_id[key]
+        assert d["type"] == "gear"
+        assert d["system"]["slot"] == "off_hand"
+        assert d["system"]["rules"]["item_kind"] == "shield"
+        assert d["system"]["weight"] > 0
+        assert d["system"]["source_file"] == "rules/shields.json"
+    # PR 40 shipped heater and round_shield icons; the other four keep the default.
+    assert by_id["heater"]["img"] == prefix + "heater.webp"
+    assert by_id["round_shield"]["img"] == prefix + "round_shield.webp"
+    for key in ("buckler", "targe", "kite", "pavise"):
+        assert by_id[key]["img"] == "icons/svg/shield.svg"
+
 
 def test_weapon_and_armor_items_carry_the_chatgpt_icons(tmp_path):
     """Items with a matched icon point at assets/icons/items/..., every such path exists, the rest keep the default."""
