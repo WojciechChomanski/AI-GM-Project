@@ -113,9 +113,8 @@
                     "noble_title": true
                 },
                 "abilities_gain": [
-                    "Divine_Surge",
                     "Lance_Thrust",
-                    "Smite"
+                    "Consecrated_Strike"
                 ],
                 "gear_hint": [
                     "full_plate",
@@ -271,26 +270,30 @@
                 "bonus_damage": 12,
                 "knockdown_pct": 30
             },
-            "Smite": {
-                "type": "attack_holy",
-                "stamina": 16,
-                "holy_damage": 15,
-                "vs_veilspawn_bonus_pct": 25
-            },
             "Lance_Thrust": {
                 "type": "attack_pierce",
                 "stamina": 16,
                 "requires": "mount",
                 "bonus_damage": 18
             },
-            "Divine_Surge": {
-                "type": "ultimate_burst",
-                "uses_per_day": 1,
-                "stamina": 50,
-                "bonus_damage": 20,
-                "tags_apply_after": [
-                    "Exhausted_2r"
-                ]
+            "Consecrated_Strike": {
+                "name": "Consecrated Strike",
+                "type": "passive",
+                "breath": true,
+                "activation": "none",
+                "stamina": 0,
+                "source": "breath_passive",
+                "replaces": "Smite (old active: attack_holy, 16 stamina, 15 holy damage) and Divine_Surge (old active: ultimate_burst, 50 stamina, once a day)",
+                "breath_trigger": {
+                    "target": "veilspawn, abomination, corrupted beast, demon, ghost, spirit or possessed human; never an ordinary sinner or an un-possessed sorceress",
+                    "hidden": {
+                        "breath_state": "full",
+                        "conditions": "rules/orders/crusader_vows.json breath.full (GM and engine only)"
+                    }
+                },
+                "effect": "No button, no cost, no choice. When Breath answers on its own, his ordinary blows on a valid target wound as the full-Breath effects in rules/orders/crusader_vows.json (breath.full.effects, already run by scripts/combat_engine.py). His normal weapon damage never changes (steel rule). Breath stays quiet against ordinary men and women, sinners and sorceresses alike.",
+                "felt": "The blade feels heavier for a moment, and the thing in front of you flinches.",
+                "invented_numbers": false
             },
             "Holy_Fury": { 
                 "type": "passive", 
