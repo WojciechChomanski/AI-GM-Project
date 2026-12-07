@@ -33,6 +33,10 @@ class BreathActorData extends foundry.abstract.TypeDataModel {
         weapon_in_hand: new StringField({ initial: "" }),
         grip: new StringField({ initial: "two_hands", choices: ["two_hands", "one_hand"] }),
         current_guard: new StringField({ initial: "" }),
+        // stance chosen at the start of the turn (rules/stances.json types); maps to a guard of the weapon in hand
+        stance: new StringField({ initial: "neutral", choices: ["neutral", "offensive", "defensive"] }),
+        // how this actor meets an incoming blow (rules/combat_rules.json stamina_costs: parry / block / dodge)
+        defense: new StringField({ initial: "parry", choices: ["parry", "block", "dodge"] }),
         shield_equipped: new BooleanField({ initial: false }),
       }),
       biography: new HTMLField({ initial: "" }),

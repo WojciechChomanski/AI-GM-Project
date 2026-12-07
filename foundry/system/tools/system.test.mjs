@@ -67,6 +67,19 @@ test("every pack extracts, matches its type, and carries no hidden-stat keys", a
     await extractPack(path.join(sys, pack.path), out, { log: false });
     const docs = fs.readdirSync(out).map((f) => JSON.parse(fs.readFileSync(path.join(out, f), "utf8")));
     assert.ok(docs.length > 0, `${pack.name} is empty`);
+    if (pack.type === "Actor") {
+      for (const d of docs) {
+        assert.ok(["character", "npc"].includes(d.type), `${pack.name}/${d.name}`);
+        assert.ok(d.items?.length > 0, `${pack.name}/${d.name} has no embedded items`);
+        const bad = [];
+        walk(d.system, `${pack.name}/${d.name}`, bad);
+        for (const e of d.items) walk(e.system, `${pack.name}/${d.name}/${e.name}`, bad);
+        assert.deepEqual(bad, [], "hidden-stat keys in the actors pack");
+        assert.equal(d.hidden, undefined);
+        assert.equal(d.system.hidden, undefined);
+      }
+      continue;
+    }
     if (pack.type === "Scene") {
       for (const d of docs) {
         assert.ok(d.name, `${pack.name} missing name`);

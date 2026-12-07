@@ -60,6 +60,14 @@ def test_documents_are_valid_foundry_items(tmp_path):
                 assert d["_key"] == f"!scenes!{d['_id']}"
                 src = (d.get("background") or {}).get("src") or d.get("img")
                 assert src and src.startswith("systems/breath-and-the-veil/assets/maps/")
+            elif pack_type[pack] == "Actor":
+                assert d["_key"] == f"!actors!{d['_id']}"
+                assert d["type"] in set(manifest()["documentTypes"]["Actor"])
+                for e in d["items"]:
+                    assert re.fullmatch(r"[A-Za-z0-9]{16}", e["_id"]) and e["_id"] not in ids
+                    ids.add(e["_id"])
+                    assert e["_key"] == f"!actors.items!{d['_id']}.{e['_id']}"
+                    assert e["type"] in types
             else:
                 assert d["_key"] == f"!items!{d['_id']}"
                 assert d["type"] in types
@@ -74,6 +82,7 @@ def test_ids_are_stable_between_builds(tmp_path):
 def test_no_hidden_stats_in_packs(tmp_path):
     _, docs = built(tmp_path)
     bad = [k for items in docs.values() for d in items for k in hidden_keys(d.get("system") or {}, d["name"])]
+    bad += [k for d in docs["actors"] for e in d["items"] for k in hidden_keys(e.get("system") or {}, e["name"])]
     assert bad == []
     # the stripping is real: the source data does contain hidden stats
     assert "faith" in json.dumps(B.load("stats.json"))

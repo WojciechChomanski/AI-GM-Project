@@ -1,3 +1,4 @@
+import copy
 import json
 from zone_hp import scaled_zones, hp_multiplier, total_hp as zones_total
 import os
@@ -6,6 +7,7 @@ from armors import Armor
 import magic_costs
 
 STAT_NAMES = ['strength', 'toughness', 'agility', 'mobility', 'dexterity', 'endurance', 'intelligence', 'willpower', 'perception', 'charisma', 'corruption_level', 'stress_level', 'weapon_skill', 'ballistic_skill', 'faith', 'reputation']
+HIDDEN_FIELDS = ("faith", "virtue", "piety", "corruption_level", "stress_level", "reputation", "rule_of_life")
 LEGACY_CLASS_SCALE = 3  # old D&D-size "*_modifier" values x3 (same conversion as backgrounds.json)
 
 
@@ -266,6 +268,14 @@ class CharacterLoader:
         character.max_body_parts = dict(character.body_parts)
         character.total_hp = zones_total(character.body_parts)
         character.health = character.total_hp
+
+        # GM-only backend state lives in the file's "hidden" block (never in Foundry; the pack builder drops it).
+        hidden = data.get("hidden") or {}
+        for key in HIDDEN_FIELDS:
+            if key in hidden:
+                setattr(character, key, copy.deepcopy(hidden[key]))
+        if isinstance(hidden.get("order"), dict):
+            character.progression.setdefault("order", {}).update(copy.deepcopy(hidden["order"]))
 
         character.apply_armor_penalties()
         return character

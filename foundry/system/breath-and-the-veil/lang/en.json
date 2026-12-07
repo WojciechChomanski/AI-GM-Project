@@ -148,6 +148,54 @@
       "right_upper_leg": "R Thigh",
       "left_lower_leg": "L Shin",
       "right_lower_leg": "R Shin"
+    },
+    "Fight": {
+      "StanceLabel": "Stance",
+      "Stance": {
+        "neutral": "Neutral",
+        "offensive": "Aggressive",
+        "defensive": "Defensive"
+      },
+      "DefenceLabel": "When attacked",
+      "Using": "Using",
+      "Defence": "Defence",
+      "parry": "Parry",
+      "block": "Block",
+      "dodge": "Dodge",
+      "Shield": "Shield",
+      "NoShield": "No shield in hand",
+      "Attack": "Attack",
+      "AttackHint": "Attack the targeted token with this weapon",
+      "Draw": "Take in hand",
+      "NoWeapon": "No weapon",
+      "AP": "armour piercing",
+      "AttackTitle": "Attack with {weapon}",
+      "Flavor": "Attack: {weapon}",
+      "Aim": "Aim at",
+      "NotAimed": "Not aimed (normal hit)",
+      "DamageType": "Damage type",
+      "BestType": "Best against the armour",
+      "Modifier": "Situational modifier (+/-)",
+      "Hit": "Hit",
+      "Miss": "Miss",
+      "Damage": "damage",
+      "Armor": "armour",
+      "slashing": "slashing",
+      "piercing": "piercing",
+      "blunt": "blunt",
+      "ApplyGM": "GM: apply to defender",
+      "StanceCost": "Guard {guard}: {cost} stamina for the change.",
+      "TurnOpen": "Your turn: choose a stance now, before you attack.",
+      "TurnLocked": "Stance is set for this turn.",
+      "TurnWait": "Not your turn: stance changes at the start of your turn.",
+      "No": {
+        "not_your_turn": "Stance and attacks wait for your turn.",
+        "already_acted": "You already attacked this turn; change stance at the start of your next turn.",
+        "already_changed": "You already changed stance this turn.",
+        "no_target": "Target a token first (T over a token, or right-click it and use the target button).",
+        "self": "You cannot attack yourself.",
+        "not_in_hand": "Take this weapon in hand first."
+      }
     }
   }
 }

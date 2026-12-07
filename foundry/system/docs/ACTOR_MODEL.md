@@ -30,7 +30,7 @@ Starting values come from the Gender item (`rules/stats.json`, e.g. `Human_Male`
 
 ## Combat (already in the model)
 
-`combat.weapon_in_hand`, `combat.grip` (`two_hands` | `one_hand`), `combat.current_guard`, `combat.shield_equipped` (set automatically when a `rules/shields.json` shield is equipped in the off hand).
+`combat.weapon_in_hand`, `combat.grip` (`two_hands` | `one_hand`), `combat.current_guard`, `combat.shield_equipped` (set automatically when a `rules/shields.json` shield is equipped in the off hand). `combat.stance` (`neutral` | `offensive` | `defensive`, chosen at the start of the turn; `current_guard` holds the weapon guard it maps to, empty for the generic stance) and `combat.defense` (`parry` | `block` | `dodge`, how the actor meets an incoming blow). Behaviour: `module/combat-rules.mjs` and `module/combat.mjs`, see `docs/scenes/Combat_Test_Knight_vs_Bandits.md`.
 
 ## Felt
 

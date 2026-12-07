@@ -50,6 +50,7 @@ Painted assets (Witcher comic style) live in `breath-and-the-veil/assets/`. Deta
 | flaws, advantages | `rules/creation/*.json` |
 | skills | `rules/skills.json` |
 | gear | placeholder backpacks in `rules/inventory.json` |
+| actors (Premade Characters) | `rules/characters/Ser_Caldran_Vael.json` (visible fields only) and the bandits `rules/characters/bandit_cutthroat.json`, `bandit_axeman.json`, `bandit_swordsman.json` |
 
 Document ids are derived from the source key, so a rebuild updates entries instead of duplicating them.
 

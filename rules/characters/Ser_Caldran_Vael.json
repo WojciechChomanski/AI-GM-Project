@@ -4,20 +4,58 @@
   "gender": "Male",
   "age": 46,
   "sexuality": "Heterosexual",
-  "total_hp": 120,
+  "class": "Crusader_Knight",
+  "background": "Noble",
+  "background_story": "Once served a fallen king. Now protects the innocent out of penance.",
   "max_stamina": 110,
-  "armor_weight": 40,
+  "armor_weight": 0,
   "inventory_weight": 10,
   "shield_equipped": true,
+  "shield": "heater",
   "weapon_equipped": true,
   "weapon": "longsword",
-  "armor": ["Heavy_Heavy"],
-  "role": "Wandering Knight",
-  "faction": "The Free Blades",
-  "background": "Once served a fallen king. Now protects the innocent out of penance.",
+  "sidearms": [
+    "mace"
+  ],
+  "pack": "travellers_backpack",
+  "armor": [
+    "Heavy_Medium"
+  ],
+  "role": "Brother-Knight on penitential errand",
+  "faction": "The Crusader Order (Brother-Knight; formerly captain of the Free Blades)",
   "relationship_with_player": "Respectful",
-  "charisma": 70,
+  "charisma": 30,
   "alive": true,
+  "talents": [
+    "battle_born",
+    "iron_will"
+  ],
+  "flaws": [
+    "honour_bound",
+    "nemesis",
+    "penitent"
+  ],
+  "creation": {
+    "note": "Creation Points ledger (rules/progression.json creation: 5 free CP + flaw CP). Re-checked by tests/test_ser_caldran.py.",
+    "advantages": {
+      "ally": 2
+    },
+    "flaw_levels": {
+      "honour_bound": 2,
+      "nemesis": 2,
+      "penitent": 1
+    },
+    "skill_picks": [
+      "awareness",
+      "endurance",
+      "medicine",
+      "intimidation",
+      "lore_history",
+      "persuasion"
+    ],
+    "ally": "Brother Alden of the Crossroads (level 2)",
+    "nemesis": "Corrupt Knights of the Silver Scale (level 2)"
+  },
   "personality": {
     "big_five": {
       "openness": 45,
@@ -65,5 +103,159 @@
   "secret_traumas": [
     "Ordered the execution of a village under false pretenses",
     "Survived while his entire unit was slaughtered—still hears their oaths"
-  ]
+  ],
+  "progression": {
+    "skills": {
+      "awareness": {
+        "value": 35,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "endurance": {
+        "value": 47,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "etiquette": {
+        "value": 41,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "intimidation": {
+        "value": 48,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "leadership": {
+        "value": 41,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "lore_history": {
+        "value": 43,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "lore_theology": {
+        "value": 43,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "medicine": {
+        "value": 41,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "persuasion": {
+        "value": 40,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      },
+      "riding": {
+        "value": 44,
+        "uses": 0,
+        "bar": 0,
+        "unlocked_to": 50
+      }
+    },
+    "uses": {},
+    "session": {},
+    "mastery": {
+      "one_hand_sword": 160,
+      "shield": 60
+    }
+  },
+  "hidden": {
+    "note": "GM/backend only. Never copied to a Foundry actor (scripts/build_foundry_packs.py drops the key 'hidden').",
+    "faith": 25,
+    "virtue": 75,
+    "piety": 72,
+    "corruption_level": 5,
+    "stress_level": 5,
+    "reputation": 10,
+    "rule_of_life": {
+      "stains": [
+        {
+          "id": "s1",
+          "key": "murder_christian",
+          "deadly_sin": "wrath",
+          "weight": 18,
+          "grade": "grave",
+          "corruption": 5,
+          "day": 1,
+          "unconfessed_days": 0,
+          "open": false,
+          "confessed": true,
+          "restitution": true,
+          "penance_remaining": 0,
+          "penance_done": true,
+          "breaks_vow": null,
+          "loss_of_the_house": true
+        }
+      ],
+      "next_id": 2,
+      "rule_ward": 5,
+      "rule_kept_streak": 58,
+      "day": 59,
+      "week_cleanse_used": 0,
+      "week_cleanse_days": 0,
+      "week_started_on": 58,
+      "virtue_gain_log": {
+        "confession": {
+          "times": 0,
+          "last_day": 0
+        }
+      },
+      "devotion_week": {
+        "gained": 0,
+        "started_on": 58,
+        "confession_day": null,
+        "fasting_day": null
+      },
+      "house_status": "in_house",
+      "last_rule_kept": true,
+      "pending_felt": null,
+      "loss_of_house_required": false
+    },
+    "order": {
+      "path": "crusader_knight",
+      "rank": 1,
+      "reputation": 10,
+      "sessions_at_rank": 2,
+      "last_arc": null,
+      "deeds": {
+        "penance_done": 3
+      },
+      "switch_backs": 0,
+      "history": [
+        {
+          "path": "crusader_knight",
+          "rank": 1
+        },
+        {
+          "path": "penitent_brother",
+          "rank": 1
+        },
+        {
+          "path": "penitent_brother",
+          "rank": 2
+        }
+      ],
+      "raised_by_order": true,
+      "class_tier": 4,
+      "witness": null,
+      "sessions_since_unjust": 99,
+      "honours": []
+    },
+    "gm_notes": "Starts Breath=full. One closed grave stain in the ledger (murder_christian: the village), confessed, restitution made, penance served, house regained through the Penitent Brother path. Any NEW grave sin or broken vow during play caps Breath at dim (rules/rule_of_life.json breath.broken_vow_or_open_grave)."
+  }
 }
