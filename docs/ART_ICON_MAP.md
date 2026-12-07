@@ -12,7 +12,7 @@ pictures into the Foundry system and wires them into the weapons and armour pack
 - `scripts/build_foundry_packs.py` sets `img` on a weapon or armour item when its icon exists, and keeps the default icon otherwise.
 - Shield icons are in place, but `rules/shields.json` is only on PR 37, so no shield item uses them yet. PR 37's `gear()` looks in `icons/shields/<id>.webp`;
   it needs to point at `icons/items/shields/<id>.webp` (use `item_icon("shields", key)`).
-- Confidence: high = same item; medium = same family; low = best available, flagged for review. Stand-ins for items without art are proposals only and are not shipped.
+- Confidence: high = same item; medium = same family; low = best available, flagged for review; stand-in = approved reuse of a family picture under that item id (41 weapons). sling and atlatl still have no icon.
 - The originals under `systems/breath-and-the-veil/assets/` are untouched. They are now a full-size duplicate of the shipped copies; delete them only with the owner's yes.
 - Rule kept: no Crusader heraldry on dwarves. `dwarf-warrior-axe-dusk` (red-cross tabard) is not shipped. `dwarf-sword*` and `dwarf-dagger*` are unused because the
   Doctrine of Spite (PR 39) bans swords and daggers for dwarves.

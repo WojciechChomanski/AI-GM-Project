@@ -1,72 +1,72 @@
 kind,item_id,item_name,confidence,chosen_source,alternates,full_picture,icon_path,note
-weapons,greatsword,Greatsword,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,greatsword,Greatsword,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/greatsword.webp,approved stand-in of longsword-02
 weapons,flamberge,Flamberge,high,systems/breath-and-the-veil/assets/weapons/icons/flamberge-icon.png,flamberge-on-stand-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/flamberge.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/flamberge.webp,
-weapons,claymore,Claymore,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
-weapons,zweihander,Zweihänder,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
-weapons,montante,Montante,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
-weapons,spadone,Spadone,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,claymore,Claymore,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/claymore.webp,approved stand-in of longsword-02
+weapons,zweihander,Zweihänder,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/zweihander.webp,approved stand-in of longsword-02
+weapons,montante,Montante,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/montante.webp,approved stand-in of longsword-02
+weapons,spadone,Spadone,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/spadone.webp,approved stand-in of longsword-02
 weapons,warhammer,Warhammer,medium,systems/breath-and-the-veil/assets/weapons/icons/war-hammer-icon.png,war-hammer-02-icon.png; war-hammer-04-icon.png; maul-icon.png; maul-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/warhammer.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/warhammer.webp,"game has only a 2H warhammer; art shows 1H-style hammers, maul is an alternate"
-weapons,lucerno_hammer,Lucerno Hammer,none (stand-in proposed),,,,,stand-in proposal: war-hammer-03-icon (not shipped)
+weapons,lucerno_hammer,Lucerno Hammer,stand-in,systems/breath-and-the-veil/assets/weapons/icons/war-hammer-03-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/lucerno_hammer.webp,approved stand-in of war-hammer-03
 weapons,longsword,Longsword,high,systems/breath-and-the-veil/assets/weapons/icons/longsword-icon.png,longsword-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/longsword.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/longsword.webp,
 weapons,arming_sword,Arming Sword,high,systems/breath-and-the-veil/assets/weapons/icons/arming-sword-icon.png,arming-sword-02-icon.png; arming-sword-03-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/arming_sword.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/arming_sword.webp,
-weapons,ulfberht_sword,Ulfberht Sword,none (stand-in proposed),,,,,stand-in proposal: sword-02-icon (not shipped)
+weapons,ulfberht_sword,Ulfberht Sword,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/ulfberht_sword.webp,approved stand-in of sword-02
 weapons,falchion,Falchion,high,systems/breath-and-the-veil/assets/weapons/icons/falchion-icon.png,falchion-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/falchion.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/falchion.webp,
-weapons,messer,Messer,none (stand-in proposed),,,,,stand-in proposal: falchion-02-icon (not shipped)
-weapons,estoc,Estoc,none (stand-in proposed),,,,,stand-in proposal: sword-on-anvil-icon (not shipped)
+weapons,messer,Messer,stand-in,systems/breath-and-the-veil/assets/weapons/icons/falchion-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/messer.webp,approved stand-in of falchion-02
+weapons,estoc,Estoc,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sword-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/estoc.webp,approved stand-in of sword-on-anvil
 weapons,szabla,Szabla,high,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/szabla.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/szabla.webp,curved sabre
-weapons,karabela,Karabela,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,koncerz,Koncerz,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
-weapons,shashka,Shashka,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,kilij,Kilij,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,hussar_szabla,Hussar Szabla,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,hungarian_hussar_sabre,Hungarian Hussar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,british_1796_sabre,1796 Light Cavalry Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,french_an_xi_sabre,An XI Cavalry Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,pallasch,Pallasch,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,karabela,Karabela,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/karabela.webp,approved stand-in of sabre-on-stand
+weapons,koncerz,Koncerz,stand-in,systems/breath-and-the-veil/assets/weapons/icons/longsword-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/koncerz.webp,approved stand-in of longsword-02
+weapons,shashka,Shashka,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/shashka.webp,approved stand-in of sabre-on-stand
+weapons,kilij,Kilij,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/kilij.webp,approved stand-in of sabre-on-stand
+weapons,hussar_szabla,Hussar Szabla,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/hussar_szabla.webp,approved stand-in of sabre-on-stand
+weapons,hungarian_hussar_sabre,Hungarian Hussar Sabre,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/hungarian_hussar_sabre.webp,approved stand-in of sabre-on-stand
+weapons,british_1796_sabre,1796 Light Cavalry Sabre,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/british_1796_sabre.webp,approved stand-in of sabre-on-stand
+weapons,french_an_xi_sabre,An XI Cavalry Sabre,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/french_an_xi_sabre.webp,approved stand-in of sabre-on-stand
+weapons,pallasch,Pallasch,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/pallasch.webp,approved stand-in of sabre-on-stand
 weapons,mortuary_sword,Mortuary Sword,medium,systems/breath-and-the-veil/assets/weapons/icons/basket-hilt-sabre-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/mortuary_sword.webp,basket-hilted broad blade
-weapons,walloon_sword,Walloon Sword,none (stand-in proposed),,,,,stand-in proposal: basket-hilt-sabre-icon (not shipped)
-weapons,magyar_sabre,Magyar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
-weapons,avar_sabre,Avar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,walloon_sword,Walloon Sword,stand-in,systems/breath-and-the-veil/assets/weapons/icons/basket-hilt-sabre-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/walloon_sword.webp,approved stand-in of basket-hilt-sabre
+weapons,magyar_sabre,Magyar Sabre,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/magyar_sabre.webp,approved stand-in of sabre-on-stand
+weapons,avar_sabre,Avar Sabre,stand-in,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/avar_sabre.webp,approved stand-in of sabre-on-stand
 weapons,shortsword,Shortsword,high,systems/breath-and-the-veil/assets/weapons/icons/short-sword-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/shortsword.webp,
 weapons,gladius,Gladius,medium,systems/breath-and-the-veil/assets/weapons/icons/sword-icon.png,sword-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/gladius.webp,broad leaf-shaped blade
 weapons,dagger,Dagger,high,systems/breath-and-the-veil/assets/weapons/icons/dagger-icon.png,dagger-on-anvil-icon.png; dagger-on-anvil-02-icon.png; dagger-on-stand-icon.png; dagger-dark-background-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/dagger.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/dagger.webp,
-weapons,rondel_dagger,Rondel Dagger,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,stiletto,Stiletto,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,baselard,Baselard,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,bollock_dagger,Bollock Dagger,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,misericorde,Misericorde,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,seax,Seax,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,cinquedea,Cinquedea,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,yatagan,Yatagan,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,qama,Qama,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
-weapons,improvised_club,Improvised Club,none (stand-in proposed),,,,,stand-in proposal: quarterstaff-icon (not shipped)
+weapons,rondel_dagger,Rondel Dagger,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/rondel_dagger.webp,approved stand-in of dagger-on-anvil
+weapons,stiletto,Stiletto,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/stiletto.webp,approved stand-in of dagger-on-anvil
+weapons,baselard,Baselard,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/baselard.webp,approved stand-in of dagger-on-anvil
+weapons,bollock_dagger,Bollock Dagger,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/bollock_dagger.webp,approved stand-in of dagger-on-anvil
+weapons,misericorde,Misericorde,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/misericorde.webp,approved stand-in of dagger-on-anvil
+weapons,seax,Seax,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/seax.webp,approved stand-in of dagger-on-anvil
+weapons,cinquedea,Cinquedea,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/cinquedea.webp,approved stand-in of dagger-on-anvil
+weapons,yatagan,Yatagan,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/yatagan.webp,approved stand-in of dagger-on-anvil
+weapons,qama,Qama,stand-in,systems/breath-and-the-veil/assets/weapons/icons/dagger-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/qama.webp,approved stand-in of dagger-on-anvil
+weapons,improvised_club,Improvised Club,stand-in,systems/breath-and-the-veil/assets/weapons/icons/quarterstaff-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/improvised_club.webp,approved stand-in of quarterstaff
 weapons,mace,Mace,high,systems/breath-and-the-veil/assets/weapons/icons/flanged-mace-icon.png,flanged-mace-02-icon.png; flanged-mace-03-icon.png; flanged-mace-04-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/mace.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/mace.webp,flanged mace
 weapons,morning_star,Morning Star,high,systems/breath-and-the-veil/assets/weapons/icons/morningstar-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/morning_star.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/morning_star.webp,
 weapons,flail,Flail,high,systems/breath-and-the-veil/assets/weapons/icons/flail-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/flail.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/flail.webp,
-weapons,chekan,Chekan,none (stand-in proposed),,,,,stand-in proposal: flanged-mace-02-icon (not shipped)
+weapons,chekan,Chekan,stand-in,systems/breath-and-the-veil/assets/weapons/icons/flanged-mace-02-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/chekan.webp,approved stand-in of flanged-mace-02
 weapons,battle_axe,Battle Axe,high,systems/breath-and-the-veil/assets/weapons/icons/axe-icon.png,dwarf-battle-axe-icon.png; dwarf-battle-axe-02-icon.png; dwarf-runic-hand-axe-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/battle_axe.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/battle_axe.webp,single-bit axe; the dwarf axes are alternates (dwarf style)
-weapons,horsemans_axe,Horseman's Axe,none (stand-in proposed),,,,,stand-in proposal: axe-icon (not shipped)
-weapons,tabar,Tabar,none (stand-in proposed),,,,,stand-in proposal: hatchet-on-anvil-icon (not shipped)
+weapons,horsemans_axe,Horseman's Axe,stand-in,systems/breath-and-the-veil/assets/weapons/icons/axe-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/horsemans_axe.webp,approved stand-in of axe
+weapons,tabar,Tabar,stand-in,systems/breath-and-the-veil/assets/weapons/icons/hatchet-on-anvil-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/tabar.webp,approved stand-in of hatchet-on-anvil
 weapons,dane_axe,Dane Axe,medium,systems/breath-and-the-veil/assets/weapons/icons/bearded-axe-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/dane_axe.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/dane_axe.webp,long-hafted bearded axe
 weapons,bardiche,Bardiche,high,systems/breath-and-the-veil/assets/weapons/icons/bardiche-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/bardiche.webp,
-weapons,lochaber_axe,Lochaber Axe,none (stand-in proposed),,,,,stand-in proposal: halberd-03-icon (not shipped)
+weapons,lochaber_axe,Lochaber Axe,stand-in,systems/breath-and-the-veil/assets/weapons/icons/halberd-03-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/lochaber_axe.webp,approved stand-in of halberd-03
 weapons,poleaxe,Poleaxe,medium,systems/breath-and-the-veil/assets/weapons/icons/halberd-02-icon.png,dwarf-poleaxe-icon.png; dwarf-poleaxe-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/poleaxe.webp,"axe, spike and beak on a pole"
 weapons,halberd,Halberd,high,systems/breath-and-the-veil/assets/weapons/icons/halberd-icon.png,halberd-03-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/halberd.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/halberd.webp,
-weapons,bill,Bill,none (stand-in proposed),,,,,stand-in proposal: halberd-03-icon (not shipped)
+weapons,bill,Bill,stand-in,systems/breath-and-the-veil/assets/weapons/icons/halberd-03-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/bill.webp,approved stand-in of halberd-03
 weapons,glaive,Glaive,high,systems/breath-and-the-veil/assets/weapons/icons/glaive-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/glaive.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/glaive.webp,
 weapons,spear,Spear,high,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/spear.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/spear.webp,
-weapons,lance,Lance,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
-weapons,boar_spear,Boar Spear,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,lance,Lance,stand-in,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/lance.webp,approved stand-in of spear
+weapons,boar_spear,Boar Spear,stand-in,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/boar_spear.webp,approved stand-in of spear
 weapons,longbow,Longbow,high,systems/breath-and-the-veil/assets/weapons/icons/longbow-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/longbow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/longbow.webp,
 weapons,recurve_bow,Recurve Bow,high,systems/breath-and-the-veil/assets/weapons/icons/recurve-bow-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/recurve_bow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/recurve_bow.webp,
 weapons,crossbow,Crossbow,high,systems/breath-and-the-veil/assets/weapons/icons/crossbow-icon.png,crossbow-on-anvil-icon.png; crossbow-on-anvil-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/crossbow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/crossbow.webp,
 weapons,arbalest,Arbalest,medium,systems/breath-and-the-veil/assets/weapons/icons/crossbow-on-anvil-icon.png,crossbow-on-anvil-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/arbalest.webp,"same crossbow family as crossbow, a different picture"
-weapons,javelin,Javelin,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
-weapons,pilum,Pilum,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,javelin,Javelin,stand-in,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/javelin.webp,approved stand-in of spear
+weapons,pilum,Pilum,stand-in,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/pilum.webp,approved stand-in of spear
 weapons,throwing_axe,Throwing Axe,medium,systems/breath-and-the-veil/assets/weapons/icons/hatchet-02-icon.png,hatchet-on-anvil-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/throwing_axe.webp,hatchet
 weapons,francisca,Francisca,medium,systems/breath-and-the-veil/assets/weapons/icons/hatchet-icon.png,hatchet-on-anvil-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/francisca.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/francisca.webp,hatchet
 weapons,quarterstaff,Quarterstaff,high,systems/breath-and-the-veil/assets/weapons/icons/quarterstaff-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/quarterstaff.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/quarterstaff.webp,
-weapons,bo_staff,Bo Staff,none (stand-in proposed),,,,,stand-in proposal: quarterstaff-icon (not shipped)
+weapons,bo_staff,Bo Staff,stand-in,systems/breath-and-the-veil/assets/weapons/icons/quarterstaff-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/bo_staff.webp,approved stand-in of quarterstaff
 weapons,sling,Sling,none,,,,,
 weapons,atlatl,Atlatl,none,,,,,
 weapons,war_pick,War Pick,high,systems/breath-and-the-veil/assets/weapons/icons/war-pick-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/war_pick.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/war_pick.webp,

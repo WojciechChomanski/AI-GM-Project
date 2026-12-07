@@ -88,10 +88,6 @@ def main():
 
     wnames = {k: v["name"] for k, v in weapons.items()}
     do("weapons", "weapons", M.W, M.FULL_W, wnames)
-    for r in rows:
-        if r["kind"] == "weapons" and r["confidence"] == "none" and r["item_id"] in M.W_FAMILY:
-            r["confidence"] = "none (stand-in proposed)"
-            r["note"] = "stand-in proposal: " + M.W_FAMILY[r["item_id"]] + "-icon (not shipped)"
     anames = {f"{t}.{v}": s["name"] for t, vs in armors.items() for v, s in vs.items()}
     do("armor", "armor", M.A, M.FULL_A, anames, key_to_file=armor_file)
     do("shields", "shields", M.S, M.FULL_S, shield_names or {"buckler": "Buckler", "targe": "Targe", "round_shield": "Round Shield",

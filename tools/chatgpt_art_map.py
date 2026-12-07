@@ -2,7 +2,7 @@
 
 Each entry: item id -> (primary source stem, [alternate stems], confidence, note).
 Confidence: high = same item type; medium = same family, close look; low = best available, flagged for review.
-FAMILY entries are NOT shipped: they are stand-in proposals for items that have no dedicated art.
+Stand-in entries reuse an approved family picture under the item id (confidence 'stand-in').
 Used by tools/convert_chatgpt_art.py.
 """
 
@@ -36,8 +36,9 @@ W = {  # weapons/icons/<stem>-icon.png ; ids are the keys of rules/weapons.json
     "throwing_axe": ("hatchet-02", ["hatchet-on-anvil"], "medium", "hatchet"),
     "francisca": ("hatchet", ["hatchet-on-anvil"], "medium", "hatchet"),
 }
-# Stand-ins: not shipped; shown on the close-calls sheet for a yes/no.
-W_FAMILY = {
+# Stand-ins approved by the owner: same picture reused under each item id.
+# sling and atlatl have no art and no stand-in.
+STANDINS = {
     **{k: "sabre-on-stand" for k in ["karabela", "hussar_szabla", "hungarian_hussar_sabre", "british_1796_sabre",
                                       "french_an_xi_sabre", "pallasch", "magyar_sabre", "avar_sabre", "shashka", "kilij"]},
     "walloon_sword": "basket-hilt-sabre",
@@ -50,6 +51,8 @@ W_FAMILY = {
     "lance": "spear", "boar_spear": "spear", "javelin": "spear", "pilum": "spear",
     "improvised_club": "quarterstaff", "bo_staff": "quarterstaff",
 }
+for _k, _stem in STANDINS.items():
+    W[_k] = (_stem, [], "stand-in", "approved stand-in of " + _stem)
 
 # armour ids are "<Tier>.<variant>" from rules/armors.json; file name is "<tier lower>-<variant>.webp"
 A = {

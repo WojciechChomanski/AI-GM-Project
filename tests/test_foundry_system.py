@@ -291,7 +291,10 @@ def test_weapon_and_armor_items_carry_the_chatgpt_icons(tmp_path):
         assert with_art > 0, pack
     by_id = {d["system"]["source_id"]: d for d in docs["weapons"]}
     assert by_id["arming_sword"]["img"] == prefix + "weapons/arming_sword.webp"
+    assert by_id["greatsword"]["img"] == prefix + "weapons/greatsword.webp"  # approved stand-in
     assert by_id["sling"]["img"] == "icons/svg/sword.svg"
+    assert by_id["atlatl"]["img"] == "icons/svg/sword.svg"
+    assert sum(1 for d in docs["weapons"] if d["img"].startswith(prefix)) == 69
     armour = {d["system"]["source_id"]: d for d in docs["armor"]}
     assert armour["Heavy_Heavy.dwarven"]["img"] == prefix + "armor/heavy_heavy-dwarven.webp"
     assert armour["Unarmored.standard"]["img"] == "icons/svg/shield.svg"
