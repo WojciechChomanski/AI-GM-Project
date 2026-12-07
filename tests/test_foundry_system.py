@@ -273,3 +273,33 @@ def test_actor_model_has_the_thirteen_official_zones():
         assert zone in src and zone in char, zone
     assert "scaledZones" in char and "pyRound" in char
 
+
+
+def test_weapon_and_armor_items_carry_the_chatgpt_icons(tmp_path):
+    """Items with a matched icon point at assets/icons/items/..., every such path exists, the rest keep the default."""
+    _, docs = built(tmp_path)
+    prefix = "systems/breath-and-the-veil/assets/icons/items/"
+    for pack, default in (("weapons", "icons/svg/sword.svg"), ("armor", "icons/svg/shield.svg")):
+        with_art = 0
+        for d in docs[pack]:
+            if d["img"] == default:
+                continue
+            assert d["img"].startswith(prefix + pack + "/") and d["img"].endswith(".webp"), d["img"]
+            path = os.path.join(SYS, d["img"].split("systems/breath-and-the-veil/", 1)[1])
+            assert os.path.isfile(path) and os.path.getsize(path) > 0, d["img"]
+            with_art += 1
+        assert with_art > 0, pack
+    by_id = {d["system"]["source_id"]: d for d in docs["weapons"]}
+    assert by_id["arming_sword"]["img"] == prefix + "weapons/arming_sword.webp"
+    assert by_id["sling"]["img"] == "icons/svg/sword.svg"
+    armour = {d["system"]["source_id"]: d for d in docs["armor"]}
+    assert armour["Heavy_Heavy.dwarven"]["img"] == prefix + "armor/heavy_heavy-dwarven.webp"
+    assert armour["Unarmored.standard"]["img"] == "icons/svg/shield.svg"
+
+
+def test_chatgpt_portraits_ship_without_crusader_heraldry_on_dwarves():
+    art = os.path.join(SYS, "assets", "portraits", "art")
+    names = set(os.listdir(art))
+    assert "human-crusader-knight-battlefield-dusk.webp" in names
+    assert "dwarf-warrior-hammer-dusk.webp" in names
+    assert "dwarf-warrior-axe-dusk.webp" not in names  # red-cross tabard on a dwarf

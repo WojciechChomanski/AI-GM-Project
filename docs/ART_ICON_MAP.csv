@@ -1,0 +1,102 @@
+kind,item_id,item_name,confidence,chosen_source,alternates,full_picture,icon_path,note
+weapons,greatsword,Greatsword,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,flamberge,Flamberge,high,systems/breath-and-the-veil/assets/weapons/icons/flamberge-icon.png,flamberge-on-stand-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/flamberge.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/flamberge.webp,
+weapons,claymore,Claymore,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,zweihander,Zweihänder,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,montante,Montante,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,spadone,Spadone,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,warhammer,Warhammer,medium,systems/breath-and-the-veil/assets/weapons/icons/war-hammer-icon.png,war-hammer-02-icon.png; war-hammer-04-icon.png; maul-icon.png; maul-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/warhammer.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/warhammer.webp,"game has only a 2H warhammer; art shows 1H-style hammers, maul is an alternate"
+weapons,lucerno_hammer,Lucerno Hammer,none (stand-in proposed),,,,,stand-in proposal: war-hammer-03-icon (not shipped)
+weapons,longsword,Longsword,high,systems/breath-and-the-veil/assets/weapons/icons/longsword-icon.png,longsword-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/longsword.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/longsword.webp,
+weapons,arming_sword,Arming Sword,high,systems/breath-and-the-veil/assets/weapons/icons/arming-sword-icon.png,arming-sword-02-icon.png; arming-sword-03-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/arming_sword.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/arming_sword.webp,
+weapons,ulfberht_sword,Ulfberht Sword,none (stand-in proposed),,,,,stand-in proposal: sword-02-icon (not shipped)
+weapons,falchion,Falchion,high,systems/breath-and-the-veil/assets/weapons/icons/falchion-icon.png,falchion-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/falchion.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/falchion.webp,
+weapons,messer,Messer,none (stand-in proposed),,,,,stand-in proposal: falchion-02-icon (not shipped)
+weapons,estoc,Estoc,none (stand-in proposed),,,,,stand-in proposal: sword-on-anvil-icon (not shipped)
+weapons,szabla,Szabla,high,systems/breath-and-the-veil/assets/weapons/icons/sabre-on-stand-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/szabla.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/szabla.webp,curved sabre
+weapons,karabela,Karabela,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,koncerz,Koncerz,none (stand-in proposed),,,,,stand-in proposal: longsword-02-icon (not shipped)
+weapons,shashka,Shashka,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,kilij,Kilij,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,hussar_szabla,Hussar Szabla,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,hungarian_hussar_sabre,Hungarian Hussar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,british_1796_sabre,1796 Light Cavalry Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,french_an_xi_sabre,An XI Cavalry Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,pallasch,Pallasch,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,mortuary_sword,Mortuary Sword,medium,systems/breath-and-the-veil/assets/weapons/icons/basket-hilt-sabre-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/mortuary_sword.webp,basket-hilted broad blade
+weapons,walloon_sword,Walloon Sword,none (stand-in proposed),,,,,stand-in proposal: basket-hilt-sabre-icon (not shipped)
+weapons,magyar_sabre,Magyar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,avar_sabre,Avar Sabre,none (stand-in proposed),,,,,stand-in proposal: sabre-on-stand-icon (not shipped)
+weapons,shortsword,Shortsword,high,systems/breath-and-the-veil/assets/weapons/icons/short-sword-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/shortsword.webp,
+weapons,gladius,Gladius,medium,systems/breath-and-the-veil/assets/weapons/icons/sword-icon.png,sword-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/gladius.webp,broad leaf-shaped blade
+weapons,dagger,Dagger,high,systems/breath-and-the-veil/assets/weapons/icons/dagger-icon.png,dagger-on-anvil-icon.png; dagger-on-anvil-02-icon.png; dagger-on-stand-icon.png; dagger-dark-background-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/dagger.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/dagger.webp,
+weapons,rondel_dagger,Rondel Dagger,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,stiletto,Stiletto,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,baselard,Baselard,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,bollock_dagger,Bollock Dagger,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,misericorde,Misericorde,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,seax,Seax,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,cinquedea,Cinquedea,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,yatagan,Yatagan,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,qama,Qama,none (stand-in proposed),,,,,stand-in proposal: dagger-on-anvil-icon (not shipped)
+weapons,improvised_club,Improvised Club,none (stand-in proposed),,,,,stand-in proposal: quarterstaff-icon (not shipped)
+weapons,mace,Mace,high,systems/breath-and-the-veil/assets/weapons/icons/flanged-mace-icon.png,flanged-mace-02-icon.png; flanged-mace-03-icon.png; flanged-mace-04-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/mace.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/mace.webp,flanged mace
+weapons,morning_star,Morning Star,high,systems/breath-and-the-veil/assets/weapons/icons/morningstar-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/morning_star.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/morning_star.webp,
+weapons,flail,Flail,high,systems/breath-and-the-veil/assets/weapons/icons/flail-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/flail.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/flail.webp,
+weapons,chekan,Chekan,none (stand-in proposed),,,,,stand-in proposal: flanged-mace-02-icon (not shipped)
+weapons,battle_axe,Battle Axe,high,systems/breath-and-the-veil/assets/weapons/icons/axe-icon.png,dwarf-battle-axe-icon.png; dwarf-battle-axe-02-icon.png; dwarf-runic-hand-axe-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/battle_axe.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/battle_axe.webp,single-bit axe; the dwarf axes are alternates (dwarf style)
+weapons,horsemans_axe,Horseman's Axe,none (stand-in proposed),,,,,stand-in proposal: axe-icon (not shipped)
+weapons,tabar,Tabar,none (stand-in proposed),,,,,stand-in proposal: hatchet-on-anvil-icon (not shipped)
+weapons,dane_axe,Dane Axe,medium,systems/breath-and-the-veil/assets/weapons/icons/bearded-axe-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/dane_axe.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/dane_axe.webp,long-hafted bearded axe
+weapons,bardiche,Bardiche,high,systems/breath-and-the-veil/assets/weapons/icons/bardiche-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/bardiche.webp,
+weapons,lochaber_axe,Lochaber Axe,none (stand-in proposed),,,,,stand-in proposal: halberd-03-icon (not shipped)
+weapons,poleaxe,Poleaxe,medium,systems/breath-and-the-veil/assets/weapons/icons/halberd-02-icon.png,dwarf-poleaxe-icon.png; dwarf-poleaxe-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/poleaxe.webp,"axe, spike and beak on a pole"
+weapons,halberd,Halberd,high,systems/breath-and-the-veil/assets/weapons/icons/halberd-icon.png,halberd-03-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/halberd.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/halberd.webp,
+weapons,bill,Bill,none (stand-in proposed),,,,,stand-in proposal: halberd-03-icon (not shipped)
+weapons,glaive,Glaive,high,systems/breath-and-the-veil/assets/weapons/icons/glaive-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/glaive.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/glaive.webp,
+weapons,spear,Spear,high,systems/breath-and-the-veil/assets/weapons/icons/spear-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/spear.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/spear.webp,
+weapons,lance,Lance,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,boar_spear,Boar Spear,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,longbow,Longbow,high,systems/breath-and-the-veil/assets/weapons/icons/longbow-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/longbow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/longbow.webp,
+weapons,recurve_bow,Recurve Bow,high,systems/breath-and-the-veil/assets/weapons/icons/recurve-bow-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/recurve_bow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/recurve_bow.webp,
+weapons,crossbow,Crossbow,high,systems/breath-and-the-veil/assets/weapons/icons/crossbow-icon.png,crossbow-on-anvil-icon.png; crossbow-on-anvil-02-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/crossbow.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/crossbow.webp,
+weapons,arbalest,Arbalest,medium,systems/breath-and-the-veil/assets/weapons/icons/crossbow-on-anvil-icon.png,crossbow-on-anvil-02-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/arbalest.webp,"same crossbow family as crossbow, a different picture"
+weapons,javelin,Javelin,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,pilum,Pilum,none (stand-in proposed),,,,,stand-in proposal: spear-icon (not shipped)
+weapons,throwing_axe,Throwing Axe,medium,systems/breath-and-the-veil/assets/weapons/icons/hatchet-02-icon.png,hatchet-on-anvil-icon.png,,foundry/system/breath-and-the-veil/assets/icons/items/weapons/throwing_axe.webp,hatchet
+weapons,francisca,Francisca,medium,systems/breath-and-the-veil/assets/weapons/icons/hatchet-icon.png,hatchet-on-anvil-icon.png,foundry/system/breath-and-the-veil/assets/items-full/weapons/francisca.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/francisca.webp,hatchet
+weapons,quarterstaff,Quarterstaff,high,systems/breath-and-the-veil/assets/weapons/icons/quarterstaff-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/quarterstaff.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/quarterstaff.webp,
+weapons,bo_staff,Bo Staff,none (stand-in proposed),,,,,stand-in proposal: quarterstaff-icon (not shipped)
+weapons,sling,Sling,none,,,,,
+weapons,atlatl,Atlatl,none,,,,,
+weapons,war_pick,War Pick,high,systems/breath-and-the-veil/assets/weapons/icons/war-pick-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/weapons/war_pick.webp,foundry/system/breath-and-the-veil/assets/icons/items/weapons/war_pick.webp,
+armor,Unarmored.standard,Veil Wraps,none,,,,,
+armor,Light_Light.standard,Padded Cloth,none,,,,,
+armor,Light_Light.elven,Veil-Woven Silk,medium,systems/breath-and-the-veil/assets/armor/icons/elf-green-tunic-icon.webp,elf-leather-vest-green-icon.webp; green-jerkin-icon.webp; elf-light-leather-vest-icon.webp; elf-leather-jerkin-icon.webp; elf-leaf-armor-bodice-icon.webp; elf-light-vest-green-gold-icon.webp,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_light-elven.webp,soft quilted green vest
+armor,Light_Light.dwarven,Forged Leather,medium,systems/breath-and-the-veil/assets/armor/icons/dwarf-armor-02-icon.webp,,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_light-dwarven.webp,lightest dwarf set: leather jerkin with chain skirt
+armor,Light_Medium.standard,Reinforced Cloth,none,,,,,
+armor,Light_Medium.elven,Veilwood Lamellar,high,systems/breath-and-the-veil/assets/armor/icons/elf-lamellar-coat-green-icon.webp,elf-lamellar-armor-refined-helmed-icon.webp,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_medium-elven.webp,lamellar coat
+armor,Light_Medium.dwarven,Iron-Bound Leather,medium,systems/breath-and-the-veil/assets/armor/icons/dwarf-armor-04-icon.webp,,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_medium-dwarven.webp,leather with iron plates
+armor,Light_Heavy.standard,Light Chainmail,none,,,,,
+armor,Light_Heavy.elven,Veilfiber Chain,low,systems/breath-and-the-veil/assets/armor/icons/elf-lamellar-armor-icon.webp,elf-armor-suit-02-icon.webp,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_heavy-elven.webp,no chain-look elf art; grey fine-lamellar suit is the closest
+armor,Light_Heavy.dwarven,Heavy Chainmail,low,systems/breath-and-the-veil/assets/armor/icons/dwarf-armor-icon.webp,,,foundry/system/breath-and-the-veil/assets/icons/items/armor/light_heavy-dwarven.webp,chain sleeves under plates
+armor,Medium_Light.standard,Brigandine,none,,,,,
+armor,Medium_Light.elven,Veilscale Brigandine,medium,systems/breath-and-the-veil/assets/armor/icons/elf-scale-armor-green-icon.webp,elf-armor-scale-pauldrons-icon.webp; elf-leaf-armor-torso-icon.webp,,foundry/system/breath-and-the-veil/assets/icons/items/armor/medium_light-elven.webp,short scale cuirass
+armor,Medium_Light.dwarven,Steel Brigandine,none,,,,,
+armor,Medium_Medium.standard,Scale Mail,none,,,,,
+armor,Medium_Medium.elven,Veilscale Mail,medium,systems/breath-and-the-veil/assets/armor/icons/elf-armor-on-stand-icon.webp,elf-armor-dark-suit-icon.webp; elf-armor-suit-icon.webp; elf-armor-suit-vignette-icon.webp; elf-armor-suit-03-icon.webp; elf-scale-armor-dark-icon.webp; elf-armor-torso-on-stand-icon.webp,,foundry/system/breath-and-the-veil/assets/icons/items/armor/medium_medium-elven.webp,full green scale suit
+armor,Medium_Medium.dwarven,Forged Scale Mail,low,systems/breath-and-the-veil/assets/armor/icons/dwarf-armor-03-icon.webp,,,foundry/system/breath-and-the-veil/assets/icons/items/armor/medium_medium-dwarven.webp,segmented plates; nothing shows scale mail
+armor,Medium_Heavy.standard,Breastplate,none,,,,,
+armor,Medium_Heavy.dwarven,Forged Breastplate,high,systems/breath-and-the-veil/assets/armor/icons/dwarf-cuirass-icon.webp,,,foundry/system/breath-and-the-veil/assets/icons/items/armor/medium_heavy-dwarven.webp,breastplate
+armor,Heavy_Light.standard,Half Plate,none,,,,,
+armor,Heavy_Light.dwarven,Forged Half Plate,medium,systems/breath-and-the-veil/assets/armor/icons/dwarf-cuirass-pauldrons-icon.webp,,foundry/system/breath-and-the-veil/assets/items-full/armor/heavy_light-dwarven.webp,foundry/system/breath-and-the-veil/assets/icons/items/armor/heavy_light-dwarven.webp,half plate
+armor,Heavy_Medium.standard,Full Plate,none,,,,,
+armor,Heavy_Medium.dwarven,Forged Full Plate,medium,systems/breath-and-the-veil/assets/armor/icons/dwarf-heavy-armor-icon.webp,,foundry/system/breath-and-the-veil/assets/items-full/armor/heavy_medium-dwarven.webp,foundry/system/breath-and-the-veil/assets/icons/items/armor/heavy_medium-dwarven.webp,full plate
+armor,Heavy_Heavy.standard,Siege Plate,none,,,,,
+armor,Heavy_Heavy.dwarven,Rune-Forged Siege Plate,medium,systems/breath-and-the-veil/assets/armor/icons/dwarf-heavy-plate-armor-icon.webp,,foundry/system/breath-and-the-veil/assets/items-full/armor/heavy_heavy-dwarven.webp,foundry/system/breath-and-the-veil/assets/icons/items/armor/heavy_heavy-dwarven.webp,heaviest dwarf plate
+shields,buckler,Buckler,none,,,,,
+shields,targe,Targe,none,,,,,
+shields,round_shield,Round Shield,high,systems/breath-and-the-veil/assets/shields/icons/round-shield-icon.png,,foundry/system/breath-and-the-veil/assets/items-full/shields/round_shield.webp,foundry/system/breath-and-the-veil/assets/icons/items/shields/round_shield.webp,
+shields,heater,Heater Shield,high,systems/breath-and-the-veil/assets/shields/icons/heater-shield-icon.png,,,foundry/system/breath-and-the-veil/assets/icons/items/shields/heater.webp,
+shields,kite,Kite Shield,none,,,,,
+shields,pavise,Pavise,none,,,,,
