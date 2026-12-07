@@ -119,7 +119,8 @@
   <h2 class="sec">{{localize "BREATH.Skills"}}</h2>
   <ul class="skills">
     {{#each skills}}
-    <li data-item-id="{{id}}"><a data-action="openItem">{{name}}</a> <em>{{localize "BREATH.Rank"}} {{rank}}</em></li>
+    <li data-item-id="{{id}}"><a data-action="openItem">{{name}}</a> <em>{{localize "BREATH.Rank"}} {{rank}}</em>
+      {{#if roll}}<a class="roll" data-action="rollSkill" title="{{localize 'BREATH.Roll.Hint'}}"><i class="fa-solid fa-dice-d20"></i> {{roll.target}}</a>{{/if}}</li>
     {{/each}}
   </ul>
   {{/if}}

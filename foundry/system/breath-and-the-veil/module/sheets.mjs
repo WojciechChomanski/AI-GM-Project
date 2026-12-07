@@ -6,6 +6,7 @@ import {
   carryCapacity, sumCarriedWeight, computeCharacter, canAssign,
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
+import { sheetRoll, rollSkillTest } from "./roll.mjs";
 
 const ITEM_GROUPS = ["weapon", "armor", "class", "race", "gender", "talent", "advantage", "flaw", "skill"];
 const IDENTITY = new Set(["race", "gender", "class"]);
@@ -106,6 +107,7 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     actions: {
       openItem: BreathActorSheet.#openItem,
       deleteItem: BreathActorSheet.#deleteItem,
+      rollSkill: BreathActorSheet.#rollSkill,
     },
   };
   static PARTS = { sheet: { template: "systems/breath-and-the-veil/templates/actor-sheet.hbs" } };
@@ -129,9 +131,10 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const parts = identityItems(actor);
     const computed = computeCharacter({ ...parts, talents: talentIds(actor) });
     ctx.features = computed.features;
-    ctx.skills = actor.items.filter((i) => i.type === "skill").map((i) => ({
+    ctx.skills = await Promise.all(actor.items.filter((i) => i.type === "skill").map(async (i) => ({
       id: i.id, name: i.name, rank: i.system?.rank ?? 0,
-    }));
+      roll: actor.isOwner ? await sheetRoll(actor, i) : null,
+    })));
     if (!ctx.skills.length) ctx.skills = startingSkills(parts.classItem).map((s) => ({
       id: "", name: s.source_id.replace(/_/g, " "), rank: s.rank,
     }));
@@ -177,6 +180,10 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
   static #openItem(event, target) {
     this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.sheet.render(true);
+  }
+  static async #rollSkill(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (item) await rollSkillTest(this.document, item);
   }
   static async #deleteItem(event, target) {
     await this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.delete();

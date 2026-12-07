@@ -365,3 +365,14 @@
   background: repeating-linear-gradient(135deg, rgba(143,32,24,.18) 0 6px, rgba(255,248,225,.3) 6px 12px);
 }
 .breath.sheet .zb.dead b, .breath.sheet .zb.dead input { color: #8f2018; }
+
+/* d100 skill test */
+.breath.sheet .skills a.roll { margin-left: 8px; font-family: Cinzel, serif; font-size: 11px; color: #4a120c; cursor: pointer; }
+.breath.sheet .skills a.roll:hover { text-shadow: 0 0 4px rgba(122, 97, 66, 0.6); }
+.breath-roll-dialog { display: flex; flex-direction: column; gap: 8px; }
+.breath-roll h3 { margin: 0 0 2px; }
+.breath-roll .line { margin: 0; }
+.breath-roll .outcome { margin: 4px 0 0; font-weight: bold; }
+.breath-roll.success .outcome { color: #2f5a2c; }
+.breath-roll.failure .outcome { color: #7a3a14; }
+.breath-roll.fumble .outcome { color: #8a1c10; }

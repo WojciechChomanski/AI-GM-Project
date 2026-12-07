@@ -90,6 +90,27 @@
     "DropClass": "drop a Class",
     "Traits": "Traits",
     "Skills": "Skills",
+    "Roll": {
+      "Hint": "Roll a d100 skill test (target shown)",
+      "Title": "Test: {skill}",
+      "Flavor": "Skill test: {skill}",
+      "Modifier": "Situational modifier (+/-)",
+      "Tools": "Tools",
+      "WhisperGM": "Whisper to GM only",
+      "Roll": "Roll",
+      "Target": "Target",
+      "Rolled": "Rolled",
+      "Success": "Success",
+      "Failure": "Failure",
+      "Fumble": "Fumble (96+ always fails)",
+      "No": {
+        "magic": "This skill is not rolled from the sheet.",
+        "hidden": "This cannot be rolled.",
+        "gender": "This skill is not open to this character.",
+        "unknown": "This skill has no rules entry, so it cannot be rolled.",
+        "trained_only": "This skill is trained-only."
+      }
+    },
     "SkillTrees": "Skill trees",
     "Rank": "Rank",
     "Ranks": "Ranks",
