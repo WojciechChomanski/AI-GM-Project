@@ -71,6 +71,11 @@ def shipped_img(*parts, fallback=""):
     return None
 
 
+def item_icon(folder, name):
+    """Item icon from assets/icons/items/<folder>/<name>.webp (the ChatGPT art), or None so the default icon stays."""
+    return shipped_img("icons", "items", folder, f"{name}.webp")
+
+
 PLAYER_BLOCK = re.compile(
     r"(piety_system|corruption_system|faith_system|virtue_system|holy_fury\w*)", re.I)
 PLAYER_FIELD = re.compile(
@@ -167,7 +172,7 @@ def weapons():
                         size_class=w.get("size_class") or "medium",
                         reload_rounds=int(w.get("reload_rounds") or 0),
                         misfire_chance=int(w.get("misfire_chance") or 0),
-                        equipped=False))
+                        equipped=False, img=item_icon("weapons", key)))
     return out
 
 
@@ -183,7 +188,8 @@ def armor():
                             rigid=bool(s.get("rigid")), coverage=list(s.get("coverage", [])),
                             stamina_penalty=int(s.get("stamina_penalty", 0) or 0), weight=s.get("weight", 0) or 0,
                             durability={"value": md, "max": md},
-                            size_class=s.get("size_class") or "medium", equipped=False))
+                            size_class=s.get("size_class") or "medium", equipped=False,
+                            img=item_icon("armor", f"{tier.lower()}-{variant}")))
     return out
 
 
