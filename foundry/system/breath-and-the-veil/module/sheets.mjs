@@ -7,6 +7,7 @@ import {
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
+import { combatContext, setStance, drawWeapon, attackWith } from "./combat.mjs";
 
 const ITEM_GROUPS = ["weapon", "armor", "class", "race", "gender", "talent", "advantage", "flaw", "skill"];
 const IDENTITY = new Set(["race", "gender", "class"]);
@@ -108,6 +109,9 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       openItem: BreathActorSheet.#openItem,
       deleteItem: BreathActorSheet.#deleteItem,
       rollSkill: BreathActorSheet.#rollSkill,
+      setStance: BreathActorSheet.#setStance,
+      drawWeapon: BreathActorSheet.#drawWeapon,
+      attack: BreathActorSheet.#attack,
     },
   };
   static PARTS = { sheet: { template: "systems/breath-and-the-veil/templates/actor-sheet.hbs" } };
@@ -175,7 +179,16 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const art = portraitPath(actor.system.details?.race, actor.system.details?.gender);
     ctx.portrait = typeof art === "string" ? art : await resolveArt(art.preferred, actor.img || art.fallback);
     ctx.lockNotice = computed.ok ? "" : computed.reasons.join(" ");
+    ctx.fight = combatContext(actor);
     return ctx;
+  }
+
+  async _onRender(context, options) {
+    await super._onRender?.(context, options);
+    // the guard picker is not a form field: a guard change goes through the start-of-turn stance rule
+    this.element?.querySelector?.("select[data-breath-guard]")?.addEventListener("change", (event) => {
+      setStance(this.document, { guard: event.currentTarget.value });
+    });
   }
 
   static #openItem(event, target) {
@@ -184,6 +197,16 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #rollSkill(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item) await rollSkillTest(this.document, item);
+  }
+  static async #setStance(event, target) {
+    await setStance(this.document, { stance: target.dataset.stance });
+  }
+  static async #drawWeapon(event, target) {
+    await drawWeapon(this.document, target.closest("[data-item-id]")?.dataset.itemId);
+  }
+  static async #attack(event, target) {
+    const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
+    if (item) await attackWith(this.document, item);
   }
   static async #deleteItem(event, target) {
     await this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.delete();

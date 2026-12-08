@@ -376,3 +376,23 @@
 .breath-roll.success .outcome { color: #2f5a2c; }
 .breath-roll.failure .outcome { color: #7a3a14; }
 .breath-roll.fumble .outcome { color: #8a1c10; }
+
+/* Combat panel: stance, guard, defence, weapons (module/combat.mjs) */
+.breath.sheet .combat.fight { flex-direction: column; align-items: stretch; gap: 6px; }
+.breath.sheet .fight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.breath.sheet .fight-row .lbl { font-family: Cinzel, serif; font-size: 11px; color: #5a3d22; min-width: 64px; }
+.breath.sheet .fight-row em { font-family: Cinzel, serif; font-size: 11px; color: #5a3d22; }
+.breath.sheet .stance-btn { padding: 2px 10px; border: 1px solid #7a6142; border-radius: 3px; cursor: pointer;
+  font-family: Cinzel, serif; font-size: 12px; color: #2b1d10; }
+.breath.sheet .stance-btn.active { background: #4a120c; color: #f3e6cc; }
+.breath.sheet .combat .turn { margin: 0; }
+.breath.sheet .combat .weapons { list-style: none; margin: 0; padding: 0; }
+.breath.sheet .combat .weapons li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.breath.sheet .combat .weapons li.in-hand { font-weight: bold; }
+.breath.sheet .combat .weapons a.attack, .breath.sheet .combat .weapons a.draw { margin-left: auto; cursor: pointer;
+  font-family: Cinzel, serif; font-size: 11px; color: #4a120c; }
+.breath-combat h3 { margin: 0 0 2px; }
+.breath-combat .line { margin: 0; }
+.breath-combat .outcome { margin: 4px 0 0; font-weight: bold; }
+.breath-combat.hit .outcome { color: #8a1c10; }
+.breath-combat.miss .outcome { color: #2f5a2c; }

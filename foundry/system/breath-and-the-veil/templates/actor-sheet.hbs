@@ -132,10 +132,48 @@
   </div>
 
   <h2 class="sec">{{localize "BREATH.Combat"}}</h2>
-  <div class="combat">
-    <label>{{localize "BREATH.WeaponInHand"}} <input name="system.combat.weapon_in_hand" type="text" value="{{system.combat.weapon_in_hand}}"/></label>
-    <label>{{localize "BREATH.Grip"}} <select name="system.combat.grip">{{selectOptions gripChoices selected=system.combat.grip localize=true}}</select></label>
-    <label>{{localize "BREATH.Guard"}} <input name="system.combat.current_guard" type="text" value="{{system.combat.current_guard}}"/></label>
+  <div class="combat fight">
+    {{#if fight.turnNote}}<p class="hint turn">{{fight.turnNote}}</p>{{/if}}
+    <div class="fight-row">
+      <span class="lbl">{{localize "BREATH.Fight.StanceLabel"}}</span>
+      {{#each fight.stances}}
+      <a class="stance-btn{{#if active}} active{{/if}}" data-action="setStance" data-stance="{{id}}">{{label}}</a>
+      {{/each}}
+    </div>
+    <div class="fight-row">
+      <span class="lbl">{{localize "BREATH.Guard"}}</span>
+      <b>{{fight.guard.label}}</b> <em>{{localize "BREATH.Fight.Attack"}} {{fight.guard.atk}} · {{localize "BREATH.Fight.Defence"}} {{fight.guard.def}}</em>
+      {{#if fight.guardOptions.length}}
+      <select data-breath-guard>
+        {{#each fight.guardOptions}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      {{/if}}
+    </div>
+    <div class="fight-row">
+      <label>{{localize "BREATH.Fight.DefenceLabel"}} <select name="system.combat.defense">{{selectOptions fight.defenseChoices selected=system.combat.defense localize=true}}</select></label>
+      <span class="muted">{{localize "BREATH.Fight.Using"}}: {{fight.defenseLabel}}</span>
+      <label>{{localize "BREATH.Grip"}} <select name="system.combat.grip">{{selectOptions gripChoices selected=system.combat.grip localize=true}}</select></label>
+    </div>
+    <div class="fight-row">
+      <span class="lbl">{{localize "BREATH.Fight.Shield"}}</span>
+      {{#if fight.shield}}<b>{{fight.shield.name}}</b> <em>{{localize "BREATH.Fight.block"}} ×{{fight.shield.mult}}</em>
+      {{else}}<span class="muted">{{localize "BREATH.Fight.NoShield"}}</span>{{/if}}
+    </div>
+    <ul class="weapons">
+      {{#each fight.weapons}}
+      <li data-item-id="{{id}}" class="{{#if inHand}}in-hand{{/if}}">
+        <img src="{{img}}" width="24" height="24" alt=""/>
+        <a data-action="openItem">{{name}}</a>
+        <em>{{damage}} · {{types}}{{#if ap}} · {{localize "BREATH.Fight.AP"}}{{/if}} · {{localize "BREATH.Stamina"}} {{stamina}}</em>
+        {{#if inHand}}
+        <a class="roll attack" data-action="attack" title="{{localize 'BREATH.Fight.AttackHint'}}"><i class="fa-solid fa-khanda"></i> {{localize "BREATH.Fight.Attack"}}</a>
+        {{else}}
+        <a class="draw" data-action="drawWeapon">{{localize "BREATH.Fight.Draw"}}</a>
+        {{/if}}
+      </li>
+      {{else}}<li class="hint">{{localize "BREATH.Fight.NoWeapon"}}</li>
+      {{/each}}
+    </ul>
   </div>
 
   <h2 class="sec">{{localize "BREATH.Items"}}</h2>

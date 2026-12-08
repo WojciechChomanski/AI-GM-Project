@@ -8,7 +8,12 @@ Or run both: `cd foundry/system && npm run build`.
 
 Hidden stats (faith, virtue, piety, holy fury, corruption, stress, reputation, hunter toolkit, Rule of Life ledger) are stripped from every
 document: they belong to the Breath backend only.
-Weapon data reuses scripts/foundry_export.weapon_item (on main since PR 12)."""
+Weapon data reuses scripts/foundry_export.weapon_item (on main since PR 12).
+
+Actors pack (premade characters): built only from a visible-field whitelist of rules/characters/<name>.json.
+The file's 'hidden' block (virtue, piety, corruption, Rule of Life ledger, order standing, GM notes) and its
+secret_traumas never enter an Actor document; assert_no_hidden() makes the build fail if one slips through.
+The same pack carries the combat-test bandits (rules/characters/bandit_*.json, NPC_ACTORS) as unlinked npc actors."""
 import hashlib
 import html
 import json
@@ -154,6 +159,17 @@ def split(s):
     return [x for x in str(s or "").split(",") if x]
 
 
+def two_hand_guards(key):
+    """Longsword-style weapons: the guard numbers they use in two hands (combat_engine uses CT.grip when there is
+    no shield and the grip is not one_hand). Empty for every other weapon."""
+    w = CT.weapon_data(key)
+    if not w.get("two_hand_guard_set"):
+        return {}
+    w2 = CT.grip(w, True)
+    return {"two_hand_guards": {g: CT.guard_info(w2, g) for g in CT.guards_for(w2)},
+            "two_hand_default_guard": (CT.guard_set(w2) or {}).get("default_stance", "neutral")}
+
+
 def weapons():
     out = []
     for key in CT.WEAPONS:
@@ -161,7 +177,8 @@ def weapons():
         w = CT.weapon_data(key)
         out.append(item("weapons", key, p["weapon_label"], "weapon", "rules/weapons.json",
                         para(w.get("description"), w.get("lore")),
-                        rules={"guards": json.loads(p["guards_json"]), "maneuvers": json.loads(p["maneuvers_json"])},
+                        rules={"guards": json.loads(p["guards_json"]), "maneuvers": json.loads(p["maneuvers_json"]),
+                               **two_hand_guards(key)},
                         weapon_type=p["weapon_type"], base_damage=int(p["base_damage"] or 0),
                         damage_type=p["damage_type"], damage_types=split(p["damage_types"]),
                         stamina_cost=int(p["stamina_cost"] or 0), min_str=int(p["min_str"] or 0),
@@ -333,6 +350,189 @@ def gear():
     return out
 
 
+# --- Actors pack (premade characters) -------------------------------------------------------------------------
+PREMADE_ACTORS = ["Ser_Caldran_Vael.json"]
+ACTOR_ATTRIBUTES = ["strength", "toughness", "agility", "mobility", "dexterity", "endurance", "intelligence",
+                    "willpower", "perception", "charisma", "weapon_skill", "ballistic_skill"]
+ACTOR_FIELDS = ("race", "gender", "class", "age", "background", "background_story", "max_stamina", "weapon", "shield",
+                "sidearms", "pack",
+                "armor", "talents", "flaws", "creation", "progression", "name")  # the only keys read from the file
+
+
+def assert_no_hidden(node, where="actor"):
+    """Fail the build if any hidden-stat key (or a 'hidden' block) survives in an Actor document."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if HIDDEN_KEY.match(str(k)) or k in ("hidden", "hidden_start", "secret_traumas", "gm_notes"):
+                raise ValueError(f"hidden key {where}.{k} reached an Actor document")
+            assert_no_hidden(v, f"{where}.{k}")
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            assert_no_hidden(v, f"{where}[{i}]")
+
+
+def _embedded(actor_id, pack_doc, **system):
+    """Copy of a compendium Item as an embedded Item of the actor, with a stable own id."""
+    eid = doc_id("actor-items", f"{actor_id}:{pack_doc['_id']}")
+    d = json.loads(json.dumps(pack_doc))
+    d["_id"] = eid
+    d["_key"] = f"!actors.items!{actor_id}.{eid}"
+    d["system"].update(system)
+    return d
+
+
+def _pick(docs, key):
+    for d in docs:
+        if d["system"]["source_id"] == key:
+            return d
+    raise KeyError(key)
+
+
+def carry_capacity(strength, gender, race):
+    """Same formula as module/character.mjs carryCapacity (no talents)."""
+    return (20 + strength * 1.5) * (1.15 if gender == "Male" else 1.0) * {"Dwarf": 1.5, "Ogre": 3.0}.get(race, 1.0)
+
+
+def actor(filename, packs):
+    import creation
+    import character_loader
+    raw = json.load(open(os.path.join(RULES, "characters", filename), encoding="utf-8-sig"))
+    src = {k: raw[k] for k in ACTOR_FIELDS if k in raw}                 # whitelist: nothing else is read
+    c = character_loader.CharacterLoader().load_character_from_json(os.path.join(RULES, "characters", filename))
+    key = filename[:-5]
+    aid = doc_id("actors", key)
+    race, gender, cls = src["race"], src["gender"], src["class"]
+    caps = creation.caps_for(race, gender, src.get("talents", []), src.get("flaws", []))
+    attrs = {a: {"value": int(getattr(c, a)), "max": int(caps.get(a, 100))} for a in ACTOR_ATTRIBUTES}
+    zones = {z: {"value": int(v), "max": int(v)} for z, v in c.body_parts.items()}
+    hp = sum(z["max"] for z in zones.values())
+    sta = int(src.get("max_stamina", c.max_stamina))
+
+    items = []
+    items.append(_embedded(aid, _pick(packs["races"], race)))
+    items.append(_embedded(aid, _pick(packs["genders"], f"{race}_{gender}")))
+    items.append(_embedded(aid, _pick(packs["classes"], cls)))
+    kit = _kit(aid, src, packs)
+    items += kit["items"]
+    for t in src.get("talents", []):
+        items.append(_embedded(aid, _pick(packs["talents"], t)))
+    for f in src.get("flaws", []):
+        items.append(_embedded(aid, _pick(packs["flaws"], f)))
+    for a in (src.get("creation") or {}).get("advantages", {}):
+        items.append(_embedded(aid, _pick(packs["advantages"], a)))
+    for sid, st in sorted((src.get("progression") or {}).get("skills", {}).items()):
+        # starting value is kept under rules.value (SkillData.rank is the use-bar rank, 0 at start)
+        d = _embedded(aid, _pick(packs["skills"], sid), rank=0)
+        d["system"]["rules"]["value"] = int(st["value"])
+        items.append(d)
+
+    portrait = shipped_img("portraits", f"{race.lower()}-{gender.lower()}.webp", fallback="portraits/_fallback.webp")
+    system = {
+        "attributes": attrs,
+        "resources": {"hp": {"value": hp, "max": hp}, "stamina": {"value": sta, "max": sta}, "zones": zones},
+        "combat": kit["combat"],
+        "biography": para(src.get("background_story")),
+        "inventory": dict(kit["inventory"],
+                          carry_capacity=round(carry_capacity(attrs["strength"]["value"], gender, race), 2)),
+        "felt": [],
+        "details": {"race": race, "gender": gender, "class_name": cls, "background": src.get("background", ""),
+                    "age": int(src.get("age", 25)), "mass": float(load("races.json")[race].get("mass", 0))},
+    }
+    doc = {"_id": aid, "_key": f"!actors!{aid}", "name": src["name"], "type": "character", "img": portrait,
+           "system": system, "items": items, "effects": [], "flags": {}, "folder": None, "sort": 0,
+           "prototypeToken": {"name": src["name"], "actorLink": True, "disposition": 1, "texture": {"src": portrait}},
+           "ownership": {"default": 0}}
+    assert_no_hidden(doc)
+    return doc
+
+
+def _kit(aid, src, packs):
+    """Weapon in hand, shield, worn armour, a worn pack with the sidearms stowed in it.
+    Returns embedded items plus the matching combat and inventory blocks (same shape module/inventory.mjs writes)."""
+    items, slots, weight = [], {}, 0.0
+    wep = _embedded(aid, _pick(packs["weapons"], src["weapon"]), equipped=True, location="body")
+    items.append(wep)
+    slots["main_hand"] = wep["_id"]
+    weight += float(wep["system"].get("weight") or 0)
+    if src.get("shield"):
+        sh = _embedded(aid, _pick(packs["gear"], src["shield"]), equipped=True, location="body")
+        items.append(sh)
+        slots["off_hand"] = sh["_id"]
+        weight += float(sh["system"].get("weight") or 0)
+    for tier in src.get("armor", []):
+        ar = _embedded(aid, _pick(packs["armor"], f"{tier}.standard"), equipped=True, location="body")
+        items.append(ar)
+        weight += float(ar["system"].get("weight") or 0)
+        for z in ar["system"]["coverage"]:
+            slots[z] = ar["_id"]
+    backpack = {"itemId": "", "contents": []}
+    if src.get("pack"):
+        pk = _embedded(aid, _pick(packs["gear"], src["pack"]), equipped=True, location="body")
+        items.append(pk)
+        slots[pk["system"]["slot"]] = pk["_id"]
+        weight += float(pk["system"].get("weight") or 0)
+        backpack["itemId"] = pk["_id"]
+        for key in src.get("sidearms", []):
+            sw = _embedded(aid, _pick(packs["weapons"], key), equipped=False, location="backpack",
+                           container_id=pk["_id"])
+            items.append(sw)
+            backpack["contents"].append(sw["_id"])
+            weight += float(sw["system"].get("weight") or 0)
+    elif src.get("sidearms"):
+        raise ValueError(f"{src.get('name')}: sidearms need a pack to be stowed in")
+    combat = {"weapon_in_hand": wep["_id"], "grip": "one_hand" if src.get("shield") else "two_hands",
+              "current_guard": "", "stance": "neutral", "defense": "block" if src.get("shield") else "parry",
+              "shield_equipped": bool(src.get("shield"))}
+    inventory = {"equipped": dict(slots), "backpack": backpack, "carried_weight": round(weight, 2)}
+    return {"items": items, "combat": combat, "inventory": inventory}
+
+
+# --- NPC actors for the combat test scene (bandits) -------------------------------------------------------------
+# Plain human foes: Human Male starting stats from rules/stats.json (visible attributes only), base zone HP from
+# scripts/zone_hp.py, stamina from magic_costs.stamina_max. No class, no hidden stats, no magic.
+NPC_ACTORS = ["bandit_cutthroat.json", "bandit_axeman.json", "bandit_swordsman.json"]
+NPC_FIELDS = ("name", "race", "gender", "age", "weapon", "shield", "armor", "pack", "sidearms", "description")
+
+
+def npc_actor(filename, packs):
+    import magic_costs
+    import zone_hp
+    raw = json.load(open(os.path.join(RULES, "characters", filename), encoding="utf-8-sig"))
+    src = {k: raw[k] for k in NPC_FIELDS if k in raw}                    # whitelist: nothing else is read
+    key = filename[:-5]
+    aid = doc_id("actors", key)
+    race, gender = src["race"], src["gender"]
+    st = load("stats.json")[f"{race}_{gender}"]
+    attrs = {a: {"value": int(st["starting_stats"][a]), "max": int(st["max_stats"][a])} for a in ACTOR_ATTRIBUTES}
+    rdata = load("races.json")[race]
+    zmax = zone_hp.scaled_zones(zone_hp.hp_multiplier(rdata.get("hp_bonus") or 0, 0))
+    zones = {z: {"value": int(v), "max": int(v)} for z, v in zmax.items()}
+    hp = sum(z["max"] for z in zones.values())
+    sta = int(magic_costs.stamina_max(rdata, None))
+    kit = _kit(aid, src, packs)
+    portrait = shipped_img("portraits", f"{race.lower()}-{gender.lower()}.webp", fallback="portraits/_fallback.webp")
+    system = {
+        "attributes": attrs,
+        "resources": {"hp": {"value": hp, "max": hp}, "stamina": {"value": sta, "max": sta}, "zones": zones},
+        "combat": kit["combat"],
+        "biography": para(src.get("description")),
+        "inventory": dict(kit["inventory"],
+                          carry_capacity=round(carry_capacity(attrs["strength"]["value"], gender, race), 2)),
+        "felt": [],
+    }
+    doc = {"_id": aid, "_key": f"!actors!{aid}", "name": src["name"], "type": "npc", "img": portrait,
+           "system": system, "items": kit["items"], "effects": [], "flags": {}, "folder": None, "sort": 0,
+           # unlinked: every token dragged onto the scene is its own bandit with its own wounds
+           "prototypeToken": {"name": src["name"], "actorLink": False, "disposition": -1,
+                              "texture": {"src": portrait}},
+           "ownership": {"default": 0}}
+    assert_no_hidden(doc)
+    return doc
+
+
+def actors(packs):
+    return [actor(fn, packs) for fn in PREMADE_ACTORS] + [npc_actor(fn, packs) for fn in NPC_ACTORS]
+
 
 def build(out_dir=OUT):
     t, names = talents()
@@ -340,6 +540,7 @@ def build(out_dir=OUT):
              "talents": t, "flaws": creation("flaws", "flaws.json", "flaw", names),
              "advantages": creation("advantages", "advantages.json", "advantage", names), "skills": skills(),
              "gear": gear(), "scenes": [SCENE.scene(doc_id)]}
+    packs["actors"] = actors(packs)
     shutil.rmtree(out_dir, ignore_errors=True)
     for pack, docs in packs.items():
         d = os.path.join(out_dir, pack)

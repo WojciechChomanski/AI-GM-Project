@@ -1,0 +1,21 @@
+{
+  "name": "Bandit Cutthroat",
+  "race": "Human",
+  "gender": "Male",
+  "age": 30,
+  "total_hp": 100,
+  "max_stamina": 100,
+  "armor_weight": 0,
+  "inventory_weight": 0,
+  "shield_equipped": false,
+  "weapon_equipped": true,
+  "weapon": "dagger",
+  "armor": [
+    "Light_Light"
+  ],
+  "strength": 35,
+  "dexterity": 30,
+  "weapon_skill": 30,
+  "role": "Bandit (combat test foe)",
+  "description": "A road thief in a padded jack with a long knife. Fast hands, no stomach for a straight fight."
+}

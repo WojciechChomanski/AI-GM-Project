@@ -1,0 +1,22 @@
+{
+  "name": "Bandit Swordsman",
+  "race": "Human",
+  "gender": "Male",
+  "age": 30,
+  "total_hp": 100,
+  "max_stamina": 100,
+  "armor_weight": 0,
+  "inventory_weight": 0,
+  "shield_equipped": true,
+  "weapon_equipped": true,
+  "weapon": "messer",
+  "shield": "buckler",
+  "armor": [
+    "Light_Light"
+  ],
+  "strength": 35,
+  "dexterity": 30,
+  "weapon_skill": 30,
+  "role": "Bandit (combat test foe)",
+  "description": "A deserter with a messer and a buckler, in a padded jack. He parries and blocks like a man who was taught once."
+}

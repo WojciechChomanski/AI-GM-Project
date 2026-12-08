@@ -220,6 +220,18 @@
       "banner": "assets/banners/gear.webp"
     },
     {
+      "name": "actors",
+      "label": "Premade Characters",
+      "type": "Actor",
+      "system": "breath-and-the-veil",
+      "path": "packs/actors",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      },
+      "banner": "assets/banners/actors.webp"
+    },
+    {
       "name": "scenes",
       "label": "Scenes",
       "type": "Scene",
@@ -247,6 +259,7 @@
         "flaws",
         "advantages",
         "skills",
+        "actors",
         "scenes"
       ]
     }

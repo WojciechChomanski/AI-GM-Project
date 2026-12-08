@@ -2,10 +2,12 @@
 import { ACTOR_MODELS, ITEM_MODELS } from "./data.mjs";
 import { BreathActorSheet, BreathItemSheet, applyIdentity, previewAssignment, IDENTITY } from "./sheets.mjs";
 import { registerInventory } from "./inventory.mjs";
+import { registerCombatChat } from "./combat.mjs";
 
 const ID = "breath-and-the-veil";
 
 registerInventory();
+registerCombatChat();
 
 Hooks.once("init", () => {
   Object.assign(CONFIG.Actor.dataModels, ACTOR_MODELS);

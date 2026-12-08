@@ -1,0 +1,21 @@
+{
+  "name": "Bandit Axeman",
+  "race": "Human",
+  "gender": "Male",
+  "age": 30,
+  "total_hp": 100,
+  "max_stamina": 100,
+  "armor_weight": 0,
+  "inventory_weight": 0,
+  "shield_equipped": false,
+  "weapon_equipped": true,
+  "weapon": "battle_axe",
+  "armor": [
+    "Light_Medium"
+  ],
+  "strength": 35,
+  "dexterity": 30,
+  "weapon_skill": 30,
+  "role": "Bandit (combat test foe)",
+  "description": "A woodsman turned robber in a reinforced cloth coat, carrying a one-handed battle axe. The axe bites into armour better than any blade."
+}
