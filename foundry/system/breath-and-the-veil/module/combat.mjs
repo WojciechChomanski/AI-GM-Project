@@ -18,7 +18,7 @@ const ID = "breath-and-the-veil";
 const L = (key, data) => (data ? game.i18n.format(`BREATH.Fight.${key}`, data) : game.i18n.localize(`BREATH.Fight.${key}`));
 const zoneLabel = (z) => game.i18n.localize(`BREATH.Zone.${z}`);
 const FX_IDS = ["limb", "disarmed", "lose_maneuver", "unbalanced", "initiative", "shield_stripped", "counter"];
-const NOTE_IDS = ["disarmed", "disrupted", "not_valid", "no_valid"];
+const NOTE_IDS = ["disarmed", "disrupted", "not_valid", "no_valid", "ogre"];
 
 // --- what the actor holds and wears ------------------------------------------------------------------------------
 export function weaponInHand(actor) {
@@ -56,7 +56,8 @@ function classKey(actor) {
 }
 
 export function maneuverAccessOf(actor) {
-  return maneuverAccess({ className: classKey(actor), actorType: actor?.type || "character" });
+  return maneuverAccess({ className: classKey(actor), actorType: actor?.type || "character",
+    race: actor?.system?.details?.race || "" });
 }
 
 // --- turn state (stance once, at the start of the actor's own turn) ----------------------------------------------
@@ -250,7 +251,7 @@ export async function attackWith(actor, weapon) {
   const res = resolveAttack(
     { weaponSkill: actor.system.attributes.weapon_skill?.value, dexterity: actor.system.attributes.dexterity?.value,
       weapon: weapon.system, guard: aGuard, twoHanded: gripOpts(actor, weapon).twoHanded,
-      maneuver: access && form.maneuver ? form.maneuver : null, conditions: conditionsOf(actor),
+      maneuver: access && form.maneuver ? form.maneuver : null, noCommonManeuvers: !access, conditions: conditionsOf(actor),
       disarmed: !!actor.getFlag(ID, "disarmed"), pain: aPain.pain },
     { dexterity: foe.system.attributes.dexterity?.value, guard: dGuard, defense: foe.system.combat?.defense,
       shieldEquipped: !!foeShield, blockMultiplier: foeShield?.system?.rules?.block_multiplier,

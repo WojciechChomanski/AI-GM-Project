@@ -85,8 +85,8 @@ Open the actor's sheet (double-click the token) and scroll to **Combat**.
    - Aimed maneuvers (Aimed Head Strike, Aimed Leg Strike, Leg Chop, Helm Ringer) need **Aim at** set to the right zone.
    - **Best valid maneuver** lets the system pick, the same way the Python engine does.
    - A maneuver that is not valid becomes a plain attack, and the card says why.
-   - Martial classes (Crusader Knight, Knight, Warrior, Outlaw Mercenary Warrior, Rogue, Stonewarden, the ogres) and
-     the class-less bandits have every maneuver. Mage, Veil Sorceress, Cleric, Holy Judge and Confessor start with none.
+   - Martial classes (Crusader Knight, Knight, Warrior, Outlaw Mercenary Warrior, Rogue, Stonewarden) and
+     the class-less bandits have every maneuver. Ogres (race Ogre or any Ogre_* class) have none of the common ones. Mage, Veil Sorceress, Cleric, Holy Judge and Confessor start with none.
 5. **Swap weapons (one action in combat).** Click **Take in hand** next to the Mace. The longsword goes into the backpack and the mace is in hand.
    - Swap back the same way.
    - The Inventory panel at the bottom of the sheet shows where everything is.
@@ -188,7 +188,8 @@ engine for the same dice, maneuvers included), `foundry/system/tools/combat.test
 - **Maneuver access:** full for classes tagged martial, melee, brute, tank or striker (unless also caster or
   veil-bound). That is an assumption from `rules/class_tags.json` and `role_tags`. Cleric, Holy Judge and Confessor
   are Breath-bound support classes, so they also start without maneuvers. The class-less bandits are treated as
-  trained fighters.
+  trained fighters. Ogres are the exception: race Ogre or any `Ogre_*` class never gets the common maneuvers
+  (owner t19u); their own abilities are in `rules/classes/ogre_*.json` and are not implemented in Foundry yet.
 - **Maneuvers ignore `defense_bonus`**, as the Python engine does. Only Zwerchhau's "next defence +3" is applied.
 - **Not in Foundry yet:**
   - bleeding (left out on purpose for now)

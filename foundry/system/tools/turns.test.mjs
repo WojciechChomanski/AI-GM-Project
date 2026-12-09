@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  TURN_RULES, FULL_MANEUVER_CLASSES, maneuverAccess, staminaLimit, exhaustionNow, nextExhaustion, actionsLeft,
+  TURN_RULES, FULL_MANEUVER_CLASSES, maneuverAccess, isOgre, staminaLimit, exhaustionNow, nextExhaustion, actionsLeft,
   actionBlock, isSurprised, initiativeBonus, initiativeFormula, markersFor,
 } from "../breath-and-the-veil/module/turn-rules.mjs";
 import {
@@ -404,6 +404,84 @@ test("combat.mjs: magic-focused characters get no maneuver even if the form asks
     targets: [{ actor: bandit, name: "B" }] });
   await attackWith(mage, sword(mage));
   assert.equal(m.sent[0].flags["breath-and-the-veil"].attack.maneuver, null);
+});
+
+test("ogres (race Ogre or any Ogre_* class) get no common maneuvers; humans, dwarves and elves in martial classes still do", () => {
+  const tags = rules("class_tags.json").tags;
+  const ogreClasses = Object.keys(tags).filter((k) => k.startsWith("Ogre_"));
+  assert.ok(ogreClasses.length >= 5);
+  for (const k of ogreClasses) {
+    assert.ok(tags[k].includes("brute") || tags[k].includes("tank"), k);      // the tags alone would have given full access
+    assert.equal(maneuverAccess({ className: k }), "none", k);
+    assert.equal(maneuverAccess({ className: k, race: "Ogre" }), "none", k);
+    assert.ok(!FULL_MANEUVER_CLASSES.includes(k), k);
+    assert.ok(isOgre({ className: k }), k);
+  }
+  // race alone is enough (a class-less ogre NPC, or an ogre with a non-ogre class)
+  assert.equal(maneuverAccess({ className: "", actorType: "npc", race: "Ogre" }), "none");
+  assert.equal(maneuverAccess({ className: "Warrior", race: "ogre" }), "none");
+  assert.equal(maneuverAccess({ className: "", actorType: "character", race: " Ogre " }), "none");
+  assert.ok(!isOgre({ race: "Human", className: "Crusader_Knight" }));
+  assert.ok(!isOgre({ className: "Ogreish_Thing" }));
+  // everyone else is unchanged
+  for (const race of ["Human", "Dwarf", "Elf", ""]) {
+    for (const k of ["Crusader_Knight", "Knight", "Warrior", "Outlaw_Mercenary_Warrior", "Rogue", "Stonewarden"]) {
+      assert.equal(maneuverAccess({ className: k, race }), "full", `${race} ${k}`);
+    }
+    for (const k of ["Mage", "Veil_Sorceress", "Cleric"]) assert.equal(maneuverAccess({ className: k, race }), "none", `${race} ${k}`);
+    assert.equal(maneuverAccess({ className: "", actorType: "npc", race }), "full");
+  }
+  assert.deepEqual(FULL_MANEUVER_CLASSES.filter((k) => /^Ogre/.test(k)), []);
+});
+
+test("resolveAttack: an ogre attacker cannot resolve a common maneuver and loses no 'next maneuver' condition", () => {
+  const ls = weapons.longsword;
+  const one = guardInfo(ls, "vom_tag");
+  const foe = { dexterity: 30, guard: guardInfo(ls, "vom_tag"), defense: "parry", armor: plate };
+  const dice = { attack: 95, defense: 5 };
+  const ogre = resolveAttack({ weaponSkill: 30, dexterity: 30, weapon: ls, guard: one, maneuver: "Thrust", noCommonManeuvers: true,
+    conditions: [{ type: "lose_next_maneuver", value: 1, duration: "next" }] }, foe, dice);
+  assert.equal(ogre.maneuver, null);
+  assert.equal(ogre.maneuverNote, "ogre");
+  assert.deepEqual(ogre.attackerConditions, [{ type: "lose_next_maneuver", value: 1, duration: "next" }]);
+  const plain = resolveAttack({ weaponSkill: 30, dexterity: 30, weapon: ls, guard: one, maneuver: null, noCommonManeuvers: true }, foe, dice);
+  assert.equal(plain.maneuverNote, "none");
+  // the same attack by a martial human still resolves the maneuver
+  const human = resolveAttack({ weaponSkill: 30, dexterity: 30, weapon: ls, guard: one, maneuver: "Thrust" }, foe, dice);
+  assert.equal(human.maneuver, "Thrust");
+});
+
+test("combat.mjs: an ogre sheet offers no maneuvers and an ogre attack cannot resolve one (by class, by race, NPC too)", async () => {
+  const { attackWith, combatContext, maneuverChoices, maneuverAccessOf } = await import("../breath-and-the-veil/module/combat.mjs");
+  const foe = mockActor(actors["Bandit Cutthroat"]);
+  const variants = [
+    ["class Ogre_Brute", (a) => { a.system.details.class_name = "Ogre_Brute"; a.system.details.race = "Ogre"; }],
+    ["race only", (a) => { a.system.details.class_name = "Warrior"; a.system.details.race = "Ogre"; }],
+    ["class only", (a) => { a.system.details.class_name = "Ogre_Flesh_Eater"; a.system.details.race = ""; }],
+    ["class-less npc ogre", (a) => { a.system.details.class_name = ""; a.system.details.race = "Ogre"; a.type = "npc"; }],
+  ];
+  for (const [label, setup] of variants) {
+    const ogre = mockActor(actors["Ser Caldran Vael"]);
+    setup(ogre);
+    mockFoundry();
+    await ogre.update({ "system.combat.current_guard": "vom_tag" });
+    assert.equal(maneuverAccessOf(ogre), "none", label);
+    assert.deepEqual(maneuverChoices(ogre, sword(ogre)), [], label);
+    const ctx = combatContext(ogre);
+    assert.equal(ctx.maneuverAccess, "none", label);
+    assert.equal(ctx.fullManeuvers, false, label);
+    assert.deepEqual(ctx.maneuvers, [], label);
+    const m = mockFoundry({ rolls: [100, 1, 50], form: { zone: "", dtype: "", modifier: "0", maneuver: "Thrust" },
+      targets: [{ actor: foe, name: "B" }] });
+    await attackWith(ogre, sword(ogre));
+    assert.equal(m.sent[0].flags["breath-and-the-veil"].attack.maneuver, null, label);
+    assert.doesNotMatch(m.sent[0].content, /line maneuver"><b>/, label);
+  }
+  // control: the Crusader Knight (Human) keeps full access
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  mockFoundry();
+  assert.equal(maneuverAccessOf(knight), "full");
+  assert.ok(combatContext(knight).maneuvers.length > 0);
 });
 
 test("combat.mjs: taking a weapon in hand in combat is an action and ends disarmed; surprised fighters cannot act", async () => {
