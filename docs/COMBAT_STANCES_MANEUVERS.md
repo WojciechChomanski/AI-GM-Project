@@ -154,3 +154,10 @@ Perks only improve existing maneuvers:
 ## Foundry VTT (CSB)
 `python scripts/foundry_export.py` writes `foundry/csb/weapons_items.json` and `foundry/csb/armor_items.json` (contract:
 `foundry/csb/WEAPON_ITEM_CONTRACT.md`). See that file for what CSB can and cannot do on its own.
+
+## Ogres and the common maneuvers (owner t19u, t20u)
+Ogres (race `Ogre`, or a class id starting with `Ogre_`) never use the common maneuvers of `rules/weapon_maneuvers.json`,
+whether auto-picked or asked for, with any weapon (including the native `ogre_claymore` on the `2H_sword` guard set).
+Code: `combat_techniques.is_ogre`, `valid_maneuvers` / `choose_maneuver` (`attacker=`), and `CombatEngine.attack_roll`
+(`POST /combat/attack` in `scripts/combat_engine.py`). Foundry has the same rule (`turn-rules.mjs` `isOgre`). Their own
+abilities stay in `rules/classes/ogre_*.json` and `rules/ogre_hunger.json`; none of them is implemented here.

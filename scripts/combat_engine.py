@@ -246,7 +246,12 @@ class CombatEngine:
         aimed_zone = attacker_data.get("aimed_zone")
         defeat = CT.weapon_armor_piercing(weapon_ref, perks["armor_piercing"], trick == "crater")
         maneuver, mnote = None, "none"
-        if attacker_data.get("disarmed"):
+        if CT.is_ogre(attacker):
+            # Ogres never use the common weapon maneuvers (rules/weapon_maneuvers.json), chosen or requested, with any
+            # weapon (owner t20u). Checked first, so nothing is used up (a "lose next maneuver" stays).
+            # Their own abilities (rules/classes/ogre_*.json) are not touched here.
+            mnote = CT.OGRE_NOTE if attacker_data.get("maneuver") else "none"
+        elif attacker_data.get("disarmed"):
             mnote = "disarmed: no maneuver"
         elif _consume(a_conds, "lose_next_maneuver"):
             mnote = "rung/disrupted: no maneuver this action"
@@ -254,7 +259,7 @@ class CombatEngine:
             maneuver, mnote = CT.choose_maneuver(weapon_ref, a_guard["id"], attacker_data.get("trigger", "always"),
                                                  aimed_zone, perks, attacker_data.get("maneuver"),
                                                  defender.armor_specs, weapon_damage, defeat,
-                                                 any_guard=(trick == "seamless_guards"))
+                                                 any_guard=(trick == "seamless_guards"), attacker=attacker)
         fx = maneuver["effects"] if maneuver else {}
 
         # --- Attack ------------------------------------------------------------
