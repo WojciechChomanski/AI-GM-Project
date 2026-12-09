@@ -1,0 +1,115 @@
+// Breath and the Veil - the round, pure rules (no Foundry globals; Node tests import this file).
+//
+// Owner t17u: two actions per round for everyone, initiative rolled every round, a surprise round for an ambush,
+// stamina may go below 0 and the character collapses only past the over-limit rule, maneuvers for martial classes.
+//
+//   actions       2 per round (an attack is one action; taking a weapon in hand in combat is one action,
+//                 like rules/combat/action_economy_v0_1.json "interact" / pick_up). Stance stays a free choice at the
+//                 start of your own turn.
+//   initiative    1d10 + floor(Agility / 10) + the guard's initiative_bonus (rules/weapon_stances.json)
+//                 - "initiative" penalties from maneuvers (rules/weapon_maneuvers.json target_initiative_penalty_next).
+//                 Re-rolled at the start of every round, highest acts first. The repo has no initiative formula:
+//                 the d10 and Agility/10 are an assumption (owner: "use Agility or similar"), see the scene notes.
+//   ambush        round 1 only: the side that is not the players' is surprised (0 actions, acts last). Owner t17u.
+//   over-limit    scripts/character.py Character.check_stamina_state: stamina <= -0.3 x max stamina means
+//                 "critically exhausted! One final action before collapse!"; the next action after that collapses
+//                 the character ("collapses from exhaustion and can no longer act"). Going back above the limit
+//                 (rest, GM) clears it. Collapsed = still breathing, no actions; basic movement is left to the GM.
+//   zone collapse rules/combat_rules.json zone_hp.collapse.zones_at_zero = 3 also means collapsed (no actions).
+//   maneuvers     full access for classes tagged martial / melee / brute / tank / striker in rules/class_tags.json
+//                 or the class file's role_tags, unless also caster / veil_bound. Everyone else starts without.
+// Hidden stats are never read or written here.
+
+export const TURN_RULES = {
+  actions_per_round: 2,                 // owner t17u
+  stamina_collapse_fraction: 0.3,       // scripts/character.py check_stamina_state: -0.3 * max_stamina
+  zones_at_zero_collapse: 3,            // rules/combat_rules.json zone_hp.collapse.zones_at_zero
+  initiative_die: 10,                   // assumption (no formula in the repo)
+  initiative_agility_divisor: 10,       // assumption, same scale as floor(DEX / 10) in the attack roll
+};
+
+// rules/class_tags.json "tags" plus each rules/classes/*.json role_tags; tests/test_foundry_turns.py rebuilds it.
+export const MANEUVER_TAGS = { full: ["martial", "melee", "brute", "tank", "striker"], never: ["caster", "veil_bound"] };
+export const FULL_MANEUVER_CLASSES = [
+  "Crusader_Knight", "Knight", "Ogre_Behemoth", "Ogre_Brute", "Ogre_Flesh_Eater", "Ogre_Ravager", "Ogre_Stormbreaker",
+  "Outlaw_Mercenary_Warrior", "Rogue", "Stonewarden", "Warrior",
+];
+
+const asInt = (v) => Math.trunc(Number(v) || 0);
+
+/** "full": every maneuver of the weapon in hand; "none": plain attacks only.
+ *  A class-less NPC or creature (the combat-test bandits) is a GM fighter and gets full access (assumption). */
+export function maneuverAccess({ className = "", actorType = "character" } = {}) {
+  if (className) return FULL_MANEUVER_CLASSES.includes(className) ? "full" : "none";
+  return actorType === "character" ? "none" : "full";
+}
+
+/** Stamina value at or below which the character is over the limit. */
+export function staminaLimit(max) {
+  return -TURN_RULES.stamina_collapse_fraction * Math.max(0, asInt(max));
+}
+
+export function overLimit(value, max) {
+  return asInt(value) <= staminaLimit(max);
+}
+
+/** Exhaustion as it stands now: "" (fine), "critical" (one final action), "collapsed". */
+export function exhaustionNow(previous, { value, max }) {
+  if (!overLimit(value, max)) return "";
+  return previous === "collapsed" ? "collapsed" : "critical";
+}
+
+/** Exhaustion after stamina changed. acted = the change came from the character's own action. */
+export function nextExhaustion(previous, { value, max, acted = false }) {
+  if (!overLimit(value, max)) return "";
+  if (previous === "collapsed") return "collapsed";
+  if (previous === "critical" && acted) return "collapsed";
+  return "critical";
+}
+
+export function zoneCollapse(zonesAtZero) {
+  return asInt(zonesAtZero) >= TURN_RULES.zones_at_zero_collapse;
+}
+
+/** Actions left this round. */
+export function actionsLeft({ used = 0, exhaustion = "", zonesAtZero = 0, surprised = false } = {}) {
+  if (surprised || exhaustion === "collapsed" || zoneCollapse(zonesAtZero)) return 0;
+  const left = Math.max(0, TURN_RULES.actions_per_round - asInt(used));
+  return exhaustion === "critical" ? Math.min(1, left) : left;
+}
+
+/** Why an action is refused, or "" when it may go ahead. */
+export function actionBlock(state) {
+  if (!state) return "";
+  if (state.collapsed) return "collapsed";
+  if (state.surprised) return "surprised";
+  if (state.inCombat && state.left <= 0) return "no_actions";
+  return "";
+}
+
+/** Surprised = round 1 of an ambush, on the side that is not the players'. */
+export function isSurprised({ round = 0, ambush = "", playerSide = false } = {}) {
+  return ambush === "players" && asInt(round) === 1 && !playerSide;
+}
+
+export function initiativeBonus({ agility = 0, guardInitiative = 0, penalty = 0 } = {}) {
+  return Math.floor(asInt(agility) / TURN_RULES.initiative_agility_divisor) + asInt(guardInitiative) - Math.abs(asInt(penalty));
+}
+
+export function initiativeFormula(args = {}) {
+  const b = initiativeBonus(args);
+  return `1d${TURN_RULES.initiative_die} ${b < 0 ? "-" : "+"} ${Math.abs(b)}`;
+}
+
+/** Status marker ids for the token: the actions left (in combat), plus exhaustion / collapse / surprise. */
+export const MARKERS = ["breath-actions-2", "breath-actions-1", "breath-actions-0", "breath-exhausted",
+  "breath-collapsed", "breath-surprised"];
+export function markersFor(state) {
+  const on = new Set();
+  if (!state) return on;
+  if (state.collapsed) on.add("breath-collapsed");
+  else if (state.exhaustion === "critical") on.add("breath-exhausted");
+  if (state.surprised) on.add("breath-surprised");
+  if (state.inCombat && !state.collapsed && !state.surprised) on.add(`breath-actions-${Math.max(0, Math.min(2, state.left))}`);
+  return on;
+}

@@ -11,8 +11,15 @@
 //   damage  = weapon base damage + damage-type trade-off; each armour layer on the zone protects its rating for that
 //             type minus armour piercing (5 for axes, maces, hammers; never swords), never below 0
 //
-// Not modelled here (see docs/scenes/Combat_Test_Knight_vs_Bandits.md "Gaps"): maneuvers, mastery and perks,
-// pain and stress penalties (stress is a hidden stat and is never read), conditions, durability wear, AP.
+//   maneuvers (rules/weapon_maneuvers.json, combat_techniques.maneuver_valid / choose_maneuver): one per action,
+//             with the engine's effects and conditions (limb disable, disarm, lose next maneuver, unbalanced,
+//             initiative, strip shield, counter defence). The engine is stateless; combat.mjs stores the conditions.
+//   pain      (rules/combat_rules.json pain_penalties, scripts/combat_health.py apply_partial_damage): subtracted from
+//             attack and defence like the engine's "- pain"; crippled arm = no two-hand grip and -20% parry
+//             (rules/combat_rules.json aimed_attack.cripple_rules).
+//
+// Not modelled here (see docs/scenes/Combat_Test_Knight_vs_Bandits.md "Gaps"): mastery and perks, the engine's hidden
+// mental-strain penalty (a hidden stat, never read), bleeding, durability wear, crits, crippled-leg mobility/charge.
 // Hidden stats are never read or written. Breath (passive, GM-only) is never computed or shown here.
 
 // rules/stances.json (generic stances, used when a weapon has no guard set)
@@ -35,11 +42,38 @@ export const COMBAT_RULES = {
   aimed_penalty_narrow: { head: 40, throat: 40, groin: 40 }, // rules/combat_rules.json aimed_penalties
   spread_excluded: ["throat", "groin"],                   // rules/combat_rules.json zone_hp.spread_excluded
   spread_floor: { head: 1 },                              // rules/combat_rules.json zone_hp.spread_floor
+  aim_relief_cap: 5,                                      // rules/weapon_perks.json _caps.aim_relief
+  counter_defense_cap: 5,                                 // rules/weapon_perks.json _caps.defense
 };
+
+// Pain: rules/combat_rules.json pain_penalties (partial 5, crippled 10, stacking). "Partial" is
+// scripts/combat_health.py apply_partial_damage: an arm below half its HP (a leg below half is mobility there, not
+// pain). "Crippled" is a non-vital zone at 0 (Character._zone_destroyed -> on_part_crippled). Impact hurts more:
+// rules/damage_types.json blunt.pain_mult 1.25 for a zone last hit by blunt damage. Engine pain is capped at 100.
+export const PAIN_RULES = {
+  partial: 5,                     // rules/combat_rules.json pain_penalties.partial
+  crippled: 10,                   // rules/combat_rules.json pain_penalties.crippled
+  stacking: true,                 // rules/combat_rules.json pain_penalties.stacking
+  partial_below: 0.5,             // scripts/combat_health.py apply_partial_damage (current < initial * 0.5)
+  blunt_pain_mult: 1.25,          // rules/damage_types.json blunt.pain_mult
+  cap: 100,                       // scripts/combat_engine.py min(100, ...)
+  crippled_arm_parry_mult: 0.8,   // rules/combat_rules.json aimed_attack.cripple_rules.arm "-20% parry"
+};
+export const ARM_ZONES = ["left_upper_arm", "left_lower_arm", "right_upper_arm", "right_lower_arm"];
+export const LEG_ZONES = ["left_upper_leg", "left_lower_leg", "right_upper_leg", "right_lower_leg"];
+const VITAL = ["head", "throat", "chest"];
 export const DEFENSES = ["parry", "block", "dodge"];
 export const DAMAGE_TYPES = ["slashing", "piercing", "blunt"];
 
 const asInt = (v) => Math.trunc(Number(v) || 0);
+const asList = (v) => (v == null || v === "" ? [] : Array.isArray(v) ? v : [v]);
+/** Python round(): halves go to the even neighbour (combat_techniques.effective_armor uses it). */
+export function roundHalfEven(x) {
+  const f = Math.floor(x);
+  const d = x - f;
+  if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1;
+  return Math.round(x);
+}
 
 /** The guards a weapon item reaches, in stance_tree order, for its current grip.
  *  weapon = item.system (guards, rules.guards, two_hand_guard_set, rules.two_hand_guards). */
@@ -54,9 +88,10 @@ export function weaponGuards(weapon, { twoHanded = false } = {}) {
   return { guards: g, order, def: w.default_guard || "" };
 }
 
-/** combat_engine: a longsword uses its two-hand guards with no shield and a grip that is not one_hand. */
-export function usesTwoHandGuards(weapon, { shieldEquipped = false, grip = "two_hands" } = {}) {
-  return !!(weapon?.two_hand_guard_set && !shieldEquipped && grip !== "one_hand");
+/** combat_engine: a longsword uses its two-hand guards with no shield and a grip that is not one_hand.
+ *  A crippled arm forbids it (rules/combat_rules.json aimed_attack.cripple_rules.arm "no_two_handed"). */
+export function usesTwoHandGuards(weapon, { shieldEquipped = false, grip = "two_hands", armCrippled = false } = {}) {
+  return !!(weapon?.two_hand_guard_set && !shieldEquipped && grip !== "one_hand" && !armCrippled);
 }
 
 /** Normalised guard, like combat_techniques.guard_info: {id, name, type, attack, defense, stamina, generic}. */
@@ -66,11 +101,13 @@ export function guardInfo(weapon, guardId, opts = {}) {
   if (!order.length || STANCE_TYPES.includes(id)) {
     const type = STANCE_TYPES.includes(id) ? id : "neutral";
     const s = STANCES[type];
-    return { id: type, name: type, type, attack: s.attack, defense: s.defense, stamina: { ...s.stamina }, generic: true };
+    return { id: type, name: type, type, attack: s.attack, defense: s.defense, initiative: 0, stamina: { ...s.stamina },
+      generic: true };
   }
   const gid = order.includes(id) ? id : (order.includes(def) ? def : order[0]);
   const g = guards[gid];
   return { id: gid, name: g.name || gid, type: g.type || "neutral", attack: asInt(g.attack), defense: asInt(g.defense),
+    initiative: asInt(g.initiative),
     stamina: { offensive: asInt(g.stamina?.offensive), defensive: asInt(g.stamina?.defensive) }, generic: false };
 }
 
@@ -126,13 +163,14 @@ export function rawArmor(armor, dtype, zone = null) {
   return (armor || []).filter((a) => covers(a, zone)).reduce((s, a) => s + rating(a, dtype), 0);
 }
 
-export function effectiveArmor(armor, dtype, zone = null, armorPiercing = 0) {
+/** Each covering layer protects rating x (1 - bypass), rounded like Python, minus armour piercing, never below 0. */
+export function effectiveArmor(armor, dtype, zone = null, armorPiercing = 0, bypass = 0) {
   let total = 0;
   for (const a of armor || []) {
     if (!covers(a, zone)) continue;
     const v = rating(a, dtype);
     if (v <= 0) continue;
-    total += Math.max(0, v - armorPiercing);
+    total += Math.max(0, (bypass ? roundHalfEven(v * (1 - bypass)) : v) - armorPiercing);
   }
   return total;
 }
@@ -148,14 +186,15 @@ export function weaponArmorPiercing(weapon) {
   return weapon?.armor_piercing ? COMBAT_RULES.armor_piercing : 0;
 }
 
-/** The weapon's damage type that gets the most through this armour (first listed wins a tie), or the asked type. */
-export function bestDamageType(weapon, armor, zone = null, wanted = null) {
+/** The weapon's damage type that gets the most through this armour (first listed wins a tie), or the asked type.
+ *  forced: a maneuver's damage_type (thrusts pierce, pommel and Mordhau are blunt) wins over everything. */
+export function bestDamageType(weapon, armor, zone = null, wanted = null, { forced = null, bypass = 0 } = {}) {
   const listed = (Array.isArray(weapon?.damage_types) && weapon.damage_types.length)
     ? weapon.damage_types : [weapon?.damage_type || "blunt"];
-  const types = wanted && listed.includes(wanted) ? [wanted] : listed;
+  const types = forced ? [forced] : (wanted && listed.includes(wanted) ? [wanted] : listed);
   const base = asInt(weapon?.base_damage);
   const ap = weaponArmorPiercing(weapon);
-  const through = (t) => base + typeDamageMod(t, rawArmor(armor, t, zone)) - effectiveArmor(armor, t, zone, ap);
+  const through = (t) => base + typeDamageMod(t, rawArmor(armor, t, zone)) - effectiveArmor(armor, t, zone, ap, bypass);
   let best = types[0];
   for (const t of types) if (through(t) > through(best)) best = t;
   return best;
@@ -191,48 +230,211 @@ export function spreadDamage(current, maximum, damage, { excluded = COMBAT_RULES
   return Object.fromEntries(Object.entries(taken).filter(([, d]) => d > 0));
 }
 
+// --- pain and crippled limbs -----------------------------------------------------------------------------------
+/** Pain from the zones as they stand. zones: {zone: {value, max}}; zoneDamageType: {zone: last damage type}. */
+export function painState(zones, { zoneDamageType = {} } = {}) {
+  let pain = 0;
+  const partial = [];
+  const crippled = [];
+  for (const [z, v] of Object.entries(zones || {})) {
+    const cur = asInt(v?.value);
+    const max = asInt(v?.max);
+    if (!max || VITAL.includes(z)) continue;
+    let p = 0;
+    if (cur <= 0) { p = PAIN_RULES.crippled; crippled.push(z); }
+    else if (ARM_ZONES.includes(z) && cur < max * PAIN_RULES.partial_below) { p = PAIN_RULES.partial; partial.push(z); }
+    if (p && zoneDamageType[z] === "blunt") p *= PAIN_RULES.blunt_pain_mult;
+    pain += p;
+  }
+  return { pain: Math.min(PAIN_RULES.cap, Math.floor(pain)), partial, crippled,
+    armCrippled: crippled.some((z) => ARM_ZONES.includes(z)), legCrippled: crippled.some((z) => LEG_ZONES.includes(z)) };
+}
+
+// --- maneuvers (combat_techniques.maneuvers_for / maneuver_valid / score_maneuver / choose_maneuver) ------------
+/** The maneuvers of a weapon item for its grip: weapon.rules.maneuvers, or rules.two_hand_maneuvers in two hands. */
+export function weaponManeuvers(weapon, { twoHanded = false } = {}) {
+  const r = weapon?.rules || {};
+  if (twoHanded && weapon?.two_hand_guard_set && Array.isArray(r.two_hand_maneuvers)) return r.two_hand_maneuvers;
+  return Array.isArray(r.maneuvers) ? r.maneuvers : [];
+}
+
+export function maneuverValid(m, weapon, guardId, { trigger = "always", aimedZone = null, twoHanded = false } = {}) {
+  const fx = m?.effects || {};
+  if (fx.requires_feature && !(weapon?.features || []).includes(fx.requires_feature)) return false;
+  const { order } = weaponGuards(weapon, { twoHanded });
+  if (!asList(m.stance_required).includes(guardId) || !order.includes(guardId)) return false;
+  const triggers = asList(m.trigger);
+  if (!triggers.includes("always") && !triggers.includes(trigger || "always")) return false;
+  const zones = asList(fx.aimed_zone);
+  if (zones.length) return !!aimedZone && zones.includes(aimedZone);
+  return true;
+}
+
+export function validManeuvers(weapon, guardId, opts = {}) {
+  return weaponManeuvers(weapon, opts).filter((m) => maneuverValid(m, weapon, guardId, opts));
+}
+
+/** From a zone or list of zones, the least protected one (first wins a tie). */
+export function pickZone(armor, zones, dtype) {
+  const zs = asList(zones);
+  if (!zs.length) return null;
+  let best = zs[0];
+  for (const z of zs) if (rawArmor(armor, dtype, z) < rawArmor(armor, dtype, best)) best = z;
+  return best;
+}
+
+export function scoreManeuver(m, weapon, armor) {
+  const e = m?.effects || {};
+  const ap = weaponArmorPiercing(weapon);
+  const zone = pickZone(armor, e.target_zone, e.damage_type || "slashing");
+  const t = e.damage_type || bestDamageType(weapon, armor, zone);
+  const through = Math.max(0, asInt(weapon?.base_damage) + asInt(e.damage_bonus) + typeDamageMod(t, rawArmor(armor, t, zone))
+    - effectiveArmor(armor, t, zone, ap, Number(e.armor_bypass) || 0));
+  return through * 2 + asInt(e.attack_bonus) + (Number(e.defense_bonus) || 0) / 2 - asInt(e.stamina_cost_modifier);
+}
+
+/** ONE maneuver per action: the named one if valid here, "auto" = the best valid one. -> { maneuver, note } */
+export function chooseManeuver(weapon, guardId, { name = null, armor = [], ...opts } = {}) {
+  const valid = validManeuvers(weapon, guardId, opts);
+  if (name && name !== "auto") {
+    const m = valid.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
+    return m ? { maneuver: m, note: "chosen" } : { maneuver: null, note: "not_valid" };
+  }
+  if (!valid.length) return { maneuver: null, note: "no_valid" };
+  let best = valid[0];
+  for (const m of valid) if (scoreManeuver(m, weapon, armor) > scoreManeuver(best, weapon, armor)) best = m;
+  return { maneuver: best, note: "best" };
+}
+
+// --- conditions (combat_engine _cond_total / _consume) ----------------------------------------------------------
+export function condTotal(conds, type, zones = null) {
+  return (conds || []).filter((c) => c.type === type && (!zones || zones.includes(c.zone)))
+    .reduce((s, c) => s + asInt(c.value), 0);
+}
+/** Remove the one-shot ("next") conditions of a type from conds (in place); returns their total value. */
+export function consumeCond(conds, type) {
+  let total = 0;
+  for (let i = conds.length - 1; i >= 0; i--) {
+    const c = conds[i];
+    if (c.type === type && c.duration === "next") { total += Number.isFinite(Number(c.value)) ? asInt(c.value) : 1; conds.splice(i, 1); }
+  }
+  return total;
+}
+
 /**
  * One melee attack. Plain numbers in, plain numbers out.
- * attacker: { weaponSkill, dexterity, weapon (item.system), guard (guardInfo) }
+ * attacker: { weaponSkill, dexterity, weapon (item.system), guard (guardInfo), twoHanded, maneuver (null | "auto" |
+ *             name), conditions [], disarmed, pain }
  * defender: { dexterity, guard (guardInfo), defense ("parry"|"block"|"dodge"), shieldEquipped, blockMultiplier,
- *             hasWeapon, armor: [{rating, coverage}] }
- * rolls: { attack, defense } (1..100); options: { aimedZone, damageType, modifier }
+ *             hasWeapon, armor: [{rating, coverage}], conditions [], disarmed, pain, armCrippled }
+ * rolls: { attack, defense, disarm } (1..100); options: { aimedZone, damageType, modifier, trigger }
  */
-export function resolveAttack(attacker, defender, rolls, { aimedZone = null, damageType = null, modifier = 0 } = {}) {
+export function resolveAttack(attacker, defender, rolls, { aimedZone = null, damageType = null, modifier = 0,
+  trigger = "always" } = {}) {
   const w = attacker.weapon || {};
   const ag = attacker.guard || guardInfo(w, "neutral");
   const dg = defender.guard || guardInfo({}, "neutral");
-  const aimPen = aimedPenalty(aimedZone);
+  const aConds = (attacker.conditions || []).map((c) => ({ ...c }));
+  const dConds = (defender.conditions || []).map((c) => ({ ...c }));
+  const armor = defender.armor || [];
+
+  // one maneuver per action (combat_engine: disarmed -> none; "lose next maneuver" is used up first)
+  let maneuver = null;
+  let maneuverNote = "none";
+  if (attacker.disarmed) maneuverNote = "disarmed";
+  else if (consumeCond(aConds, "lose_next_maneuver")) maneuverNote = "disrupted";
+  else if (attacker.maneuver) {
+    const c = chooseManeuver(w, ag.id, { name: attacker.maneuver, armor, trigger, aimedZone,
+      twoHanded: !!attacker.twoHanded });
+    maneuver = c.maneuver;
+    maneuverNote = c.note;
+  }
+  const fx = maneuver?.effects || {};
+
+  const aimPen = aimedZone ? aimedPenalty(aimedZone) - Math.min(COMBAT_RULES.aim_relief_cap, asInt(fx.aim_relief)) : 0;
   const mod = asInt(modifier);
+  const armPen = condTotal(aConds, "limb_disabled", ARM_ZONES);
+  const aPain = Math.max(0, asInt(attacker.pain));
   const atk = asInt(rolls.attack) + asInt(attacker.weaponSkill) + Math.floor(asInt(attacker.dexterity) / 10)
-    + ag.attack + mod - aimPen;
+    + ag.attack + asInt(fx.attack_bonus) + mod - aimPen - armPen - aPain;
 
   const defense = defenseUsed(defender.defense, { shieldEquipped: !!defender.shieldEquipped,
-    hasWeapon: defender.hasWeapon !== false });
-  let def = asInt(rolls.defense) + Math.floor(asInt(defender.dexterity) / 10) + dg.defense;
-  const blockMult = defense === "block" ? (Number(defender.blockMultiplier) || COMBAT_RULES.default_block_multiplier) : 1;
-  if (defense === "block") def = Math.trunc(def * blockMult);
+    hasWeapon: defender.hasWeapon !== false && !defender.disarmed });
+  const counter = Math.min(COMBAT_RULES.counter_defense_cap, consumeCond(dConds, "counter_defense"));
+  const unbalanced = consumeCond(dConds, "unbalanced");
+  const legPen = condTotal(dConds, "limb_disabled", LEG_ZONES);
+  const dPain = Math.max(0, asInt(defender.pain));
+  let def = asInt(rolls.defense) + Math.floor(asInt(defender.dexterity) / 10) + dg.defense + counter - unbalanced
+    - legPen - dPain;
+  const stripped = consumeCond(dConds, "shield_stripped");
+  const shieldCounts = defense === "block" && !fx.ignore_shield && !stripped;
+  const blockMult = shieldCounts ? (Number(defender.blockMultiplier) || COMBAT_RULES.default_block_multiplier) : 1;
+  if (shieldCounts) def = Math.trunc(def * blockMult);
+  const parryCrippled = defense === "parry" && !!defender.armCrippled;
+  if (parryCrippled) def = Math.trunc(def * PAIN_RULES.crippled_arm_parry_mult);
 
   const ap = weaponArmorPiercing(w);
-  const attackerStamina = Math.max(0, asInt(w.stamina_cost) + ag.stamina.offensive);
+  const attackerStamina = Math.max(0, asInt(w.stamina_cost) + asInt(fx.stamina_cost_modifier) + ag.stamina.offensive);
   const defenderStamina = Math.max(0, COMBAT_RULES.defense_stamina[defense] + dg.stamina.defensive);
   const out = {
     hit: atk >= def, attackRoll: asInt(rolls.attack), attackTotal: atk, defenseRoll: asInt(rolls.defense),
     defenseTotal: def, defense, blockMultiplier: blockMult, aimedZone: aimedZone || null, aimedPenalty: aimPen,
     modifier: mod, attackerGuard: ag.id, defenderGuard: dg.id, armorPiercing: ap,
-    attackerStamina, defenderStamina, damageType: null, rawDamage: 0, armor: 0, damage: 0, zones: {},
+    attackerStamina, defenderStamina, damageType: null, rawDamage: 0, armor: 0, damage: 0, zones: {}, zone: null,
+    maneuver: maneuver ? maneuver.name : null, maneuverNote, attackerPain: aPain, defenderPain: dPain,
+    armPenalty: armPen, legPenalty: legPen, unbalanced, counterDefense: counter, shieldStripped: !!stripped,
+    parryCrippled, disarmRoll: null, defenderDisarmed: false, effects: [],
+    attackerConditions: aConds, defenderConditions: dConds,
   };
   if (!out.hit) return out;
-  const zone = aimedZone || null;
-  const armor = defender.armor || [];
-  const dtype = bestDamageType(w, armor, zone, damageType);
+
+  let zone = aimedZone || null;
+  if (!zone && fx.target_zone) zone = pickZone(armor, fx.target_zone, fx.damage_type || "slashing");
+  const bypass = Number(fx.armor_bypass) || 0;
+  let dtype = bestDamageType(w, armor, zone, damageType, { forced: fx.damage_type || null, bypass });
   const raw = rawArmor(armor, dtype, zone);
-  const dmg = asInt(w.base_damage) + typeDamageMod(dtype, raw);
-  const protection = effectiveArmor(armor, dtype, zone, ap);
+  let dmg = asInt(w.base_damage) + typeDamageMod(dtype, raw) + asInt(fx.damage_bonus);
+  if (attacker.disarmed) { dmg = 2; dtype = "blunt"; }               // combat_engine: a disarmed fighter punches
+  const protection = effectiveArmor(armor, dtype, zone, ap, bypass);
+  out.zone = zone;
   out.damageType = dtype;
   out.rawDamage = dmg;
   out.armor = Math.min(Math.max(dmg, 0), protection);
   out.damage = Math.max(0, dmg - protection);
+
+  // maneuver effects on a hit (combat_engine attack_roll "maneuver / perk effects on a hit")
+  const fxOut = out.effects;
+  if (fx.limb_disable && out.damage > 0 && zone && (ARM_ZONES.includes(zone) || LEG_ZONES.includes(zone))) {
+    dConds.push({ type: "limb_disabled", zone, value: asInt(fx.limb_disable), duration: "fight" });
+    fxOut.push({ id: "limb", zone, value: asInt(fx.limb_disable) });
+  }
+  if (asInt(fx.disarm_chance) > 0) {
+    out.disarmRoll = asInt(rolls.disarm);
+    if (out.disarmRoll > 0 && out.disarmRoll <= asInt(fx.disarm_chance)) {
+      out.defenderDisarmed = true;
+      fxOut.push({ id: "disarmed" });
+    }
+  }
+  if (fx.target_lose_next_maneuver) {
+    dConds.push({ type: "lose_next_maneuver", value: 1, duration: "next" });
+    fxOut.push({ id: "lose_maneuver" });
+  }
+  if (fx.target_defense_penalty_next) {
+    dConds.push({ type: "unbalanced", value: asInt(fx.target_defense_penalty_next), duration: "next" });
+    fxOut.push({ id: "unbalanced", value: asInt(fx.target_defense_penalty_next) });
+  }
+  if (fx.target_initiative_penalty_next) {
+    dConds.push({ type: "initiative", value: -asInt(fx.target_initiative_penalty_next), duration: "next" });
+    fxOut.push({ id: "initiative", value: asInt(fx.target_initiative_penalty_next) });
+  }
+  if (fx.strip_shield) {
+    dConds.push({ type: "shield_stripped", value: 1, duration: "next" });
+    fxOut.push({ id: "shield_stripped" });
+  }
+  if (fx.counter_defense_next) {
+    aConds.push({ type: "counter_defense", value: asInt(fx.counter_defense_next), duration: "next" });
+    fxOut.push({ id: "counter", value: asInt(fx.counter_defense_next) });
+  }
   return out;
 }
 
@@ -250,19 +452,30 @@ export function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-/** Chat card. Only visible numbers: names, weapon, guards, rolls, totals, defence, damage, zones. No hidden stats. */
+/** Chat card. Only visible numbers: names, weapon, guards, maneuver, rolls, totals, pain, defence, damage, zones,
+ *  effects. No hidden stats. L.fx holds the effect texts with {zone} / {value}; L.note the maneuver notes. */
 export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, defenderGuard, zoneLabels = {} }, L) {
   const e = escapeHtml;
-  const zones = Object.entries(r.zones || {}).map(([z, d]) => `${e(zoneLabels[z] || z)} \u2212${d}`).join(", ");
+  const zl = (z) => zoneLabels[z] || z;
+  const zones = Object.entries(r.zones || {}).map(([z, d]) => `${e(zl(z))} \u2212${d}`).join(", ");
+  const minus = (label, n) => (n ? ` &middot; ${e(label)} \u2212${n}` : "");
   const lines = [
     `<h3>${e(attacker)} \u2192 ${e(defender)}</h3>`,
-    `<p class="line">${e(weapon)} &middot; ${e(attackerGuard)}${r.aimedZone ? ` &middot; ${e(L.aimed)}: ${e(zoneLabels[r.aimedZone] || r.aimedZone)} (\u2212${r.aimedPenalty})` : ""}${r.modifier ? ` &middot; ${r.modifier > 0 ? "+" : "\u2212"}${Math.abs(r.modifier)}` : ""}</p>`,
-    `<p class="line">${e(L.attack)}: ${r.attackRoll} \u2192 <b>${r.attackTotal}</b></p>`,
-    `<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" ? ` (\u00d7${r.blockMultiplier})` : ""}</p>`,
+    `<p class="line">${e(weapon)} &middot; ${e(attackerGuard)}${r.aimedZone ? ` &middot; ${e(L.aimed)}: ${e(zl(r.aimedZone))} (\u2212${r.aimedPenalty})` : ""}${r.modifier ? ` &middot; ${r.modifier > 0 ? "+" : "\u2212"}${Math.abs(r.modifier)}` : ""}</p>`,
   ];
+  if (r.maneuver) lines.push(`<p class="line maneuver">${e(L.maneuver || "Maneuver")}: <b>${e(r.maneuver)}</b></p>`);
+  else if (r.maneuverNote && r.maneuverNote !== "none" && L.note?.[r.maneuverNote]) {
+    lines.push(`<p class="line maneuver muted">${e(L.note[r.maneuverNote])}</p>`);
+  }
+  lines.push(`<p class="line">${e(L.attack)}: ${r.attackRoll} \u2192 <b>${r.attackTotal}</b>${minus(L.pain || "pain", r.attackerPain)}${minus(L.armHurt || "arm", r.armPenalty)}</p>`);
+  lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
   if (r.hit) {
-    lines.push(`<p class="outcome hit">${e(L.hit)}: <b>${r.damage}</b> ${e(L.damage)} (${e(L[r.damageType] || r.damageType)}; ${r.rawDamage} \u2212 ${e(L.armor)} ${r.armor}${r.armorPiercing ? `, ${e(L.ap)} ${r.armorPiercing}` : ""})</p>`);
+    const where = !r.aimedZone && r.zone ? ` &middot; ${e(zl(r.zone))}` : "";
+    lines.push(`<p class="outcome hit">${e(L.hit)}: <b>${r.damage}</b> ${e(L.damage)} (${e(L[r.damageType] || r.damageType)}; ${r.rawDamage} \u2212 ${e(L.armor)} ${r.armor}${r.armorPiercing ? `, ${e(L.ap)} ${r.armorPiercing}` : ""})${where}</p>`);
     if (zones) lines.push(`<p class="line zones">${zones}</p>`);
+    const fx = (r.effects || []).map((f) => String(L.fx?.[f.id] || f.id)
+      .replace("{zone}", zl(f.zone || "")).replace("{value}", String(f.value ?? ""))).filter(Boolean);
+    if (fx.length) lines.push(`<p class="line effects">${fx.map(e).join(" &middot; ")}</p>`);
   } else {
     lines.push(`<p class="outcome miss">${e(L.miss)}</p>`);
   }

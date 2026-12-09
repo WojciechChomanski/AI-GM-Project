@@ -160,14 +160,17 @@ def split(s):
 
 
 def two_hand_guards(key):
-    """Longsword-style weapons: the guard numbers they use in two hands (combat_engine uses CT.grip when there is
-    no shield and the grip is not one_hand). Empty for every other weapon."""
+    """Longsword-style weapons: the guard numbers and maneuvers they use in two hands (combat_engine uses CT.grip when
+    there is no shield and the grip is not one_hand). Empty for every other weapon."""
     w = CT.weapon_data(key)
     if not w.get("two_hand_guard_set"):
         return {}
     w2 = CT.grip(w, True)
+    mans = [m for m in CT.maneuvers_for(w2)
+            if not m["effects"].get("requires_feature") or m["effects"]["requires_feature"] in w2.get("features", [])]
     return {"two_hand_guards": {g: CT.guard_info(w2, g) for g in CT.guards_for(w2)},
-            "two_hand_default_guard": (CT.guard_set(w2) or {}).get("default_stance", "neutral")}
+            "two_hand_default_guard": (CT.guard_set(w2) or {}).get("default_stance", "neutral"),
+            "two_hand_maneuvers": mans}
 
 
 def weapons():

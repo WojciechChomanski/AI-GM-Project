@@ -185,7 +185,7 @@
       "blunt": "blunt",
       "ApplyGM": "GM: apply to defender",
       "StanceCost": "Guard {guard}: {cost} stamina for the change.",
-      "TurnOpen": "Your turn: choose a stance now, before you attack.",
+      "TurnOpen": "Your turn: choose a stance now, then use your two actions.",
       "TurnLocked": "Stance is set for this turn.",
       "TurnWait": "Not your turn: stance changes at the start of your turn.",
       "No": {
@@ -194,7 +194,72 @@
         "already_changed": "You already changed stance this turn.",
         "no_target": "Target a token first (T over a token, or right-click it and use the target button).",
         "self": "You cannot attack yourself.",
-        "not_in_hand": "Take this weapon in hand first."
+        "not_in_hand": "Take this weapon in hand first.",
+        "collapsed": "Collapsed: no actions until stamina is back above the limit (basic movement only).",
+        "surprised": "Surprised: no actions in the ambush round.",
+        "no_actions": "No actions left this round."
+      },
+      "Pain": "Pain",
+      "ArmCrippled": "Crippled arm: no two-handed grip, parry −20%",
+      "LegCrippled": "Crippled leg: −50% mobility, no charge (GM)",
+      "ArmHurt": "disabled arm",
+      "LegHurt": "disabled leg",
+      "Unbalanced": "unbalanced",
+      "Counter": "counter",
+      "ParryCrippled": "crippled arm",
+      "Maneuver": "Maneuver",
+      "Maneuvers": "Maneuvers",
+      "NoManeuver": "No maneuver (plain attack)",
+      "BestManeuver": "Best valid maneuver",
+      "NeedsAim": "aim at the right zone",
+      "NoManeuvers": "None for this weapon and grip.",
+      "NoManeuverAccess": "Not trained in maneuvers (only martial classes start with them).",
+      "Trigger": {
+        "after_parry": "after you parried",
+        "after_block": "after you blocked",
+        "after_dodge": "after you dodged"
+      },
+      "Fx": {
+        "limb": "{zone} disabled (−{value})",
+        "disarmed": "disarmed",
+        "lose_maneuver": "loses the next maneuver",
+        "unbalanced": "unbalanced (−{value} next defence)",
+        "initiative": "−{value} initiative next round",
+        "shield_stripped": "shield hooked aside",
+        "counter": "next defence +{value}"
+      },
+      "Note": {
+        "disarmed": "Disarmed: no maneuver, a 2-point punch.",
+        "disrupted": "Rung or disrupted: no maneuver this action.",
+        "not_valid": "That maneuver is not valid here (guard, last defence or aim): plain attack.",
+        "no_valid": "No valid maneuver here: plain attack."
+      },
+      "Exhaustion": {
+        "critical": "Critically exhausted: one final action before collapse",
+        "collapsed": "Collapsed: still breathing, cannot act (basic movement only)"
+      }
+    },
+    "Turn": {
+      "Actions": "Actions",
+      "OutOfCombat": "2 per round in combat",
+      "Surprised": "Surprised (ambush round)",
+      "Limit": "Collapse at stamina",
+      "Ambush": "GM: players ambush",
+      "AmbushHint": "Round 1 belongs to the players' side: the others are surprised (no actions, act last).",
+      "AmbushClear": "GM: clear ambush",
+      "AmbushOn": "Ambush: the players' side has round 1 to itself.",
+      "AmbushOff": "Ambush cleared.",
+      "AmbushLate": "An ambush can only be set before or during round 1.",
+      "NoCombat": "Create a combat encounter first.",
+      "Critical": "{name} is critically exhausted: one final action before collapse.",
+      "Collapsed": "{name} collapses from exhaustion: still breathing, but can no longer act.",
+      "Status": {
+        "actions2": "2 actions left",
+        "actions1": "1 action left",
+        "actions0": "No actions left",
+        "exhausted": "Critically exhausted (one final action)",
+        "collapsed": "Collapsed",
+        "surprised": "Surprised"
       }
     }
   }

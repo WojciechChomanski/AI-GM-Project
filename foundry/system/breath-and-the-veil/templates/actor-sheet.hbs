@@ -134,6 +134,27 @@
   <h2 class="sec">{{localize "BREATH.Combat"}}</h2>
   <div class="combat fight">
     {{#if fight.turnNote}}<p class="hint turn">{{fight.turnNote}}</p>{{/if}}
+    <div class="fight-row round">
+      <span class="lbl">{{localize "BREATH.Turn.Actions"}}</span>
+      {{#if fight.actions.inCombat}}
+      <span class="action-pips">{{#each fight.actions.pips}}<i class="pip{{#if on}} on{{/if}}"></i>{{/each}}</span>
+      <b>{{fight.actions.left}} / {{fight.actions.max}}</b>
+      {{else}}<span class="muted">{{localize "BREATH.Turn.OutOfCombat"}}</span>{{/if}}
+      {{#if fight.surprised}}<span class="notice">{{localize "BREATH.Turn.Surprised"}}</span>{{/if}}
+      {{#if fight.exhaustion}}<span class="notice">{{fight.exhaustion}}</span>{{/if}}
+      <em>{{localize "BREATH.Turn.Limit"}} {{fight.staminaLimit}}</em>
+      {{#if fight.isGM}}
+      {{#if fight.ambush}}<a class="stance-btn active" data-action="ambush" data-on="0">{{localize "BREATH.Turn.AmbushClear"}}</a>
+      {{else}}<a class="stance-btn" data-action="ambush" data-on="1" title="{{localize 'BREATH.Turn.AmbushHint'}}">{{localize "BREATH.Turn.Ambush"}}</a>{{/if}}
+      {{/if}}
+    </div>
+    <div class="fight-row">
+      <span class="lbl">{{localize "BREATH.Fight.Pain"}}</span>
+      <b>{{#if fight.pain}}&minus;{{fight.pain}}{{else}}0{{/if}}</b>
+      {{#if fight.armCrippled}}<span class="notice">{{localize "BREATH.Fight.ArmCrippled"}}</span>{{/if}}
+      {{#if fight.legCrippled}}<span class="notice">{{localize "BREATH.Fight.LegCrippled"}}</span>{{/if}}
+      {{#each fight.conditions}}<span class="cond">{{this}}</span>{{/each}}
+    </div>
     <div class="fight-row">
       <span class="lbl">{{localize "BREATH.Fight.StanceLabel"}}</span>
       {{#each fight.stances}}
@@ -174,6 +195,16 @@
       {{else}}<li class="hint">{{localize "BREATH.Fight.NoWeapon"}}</li>
       {{/each}}
     </ul>
+    <div class="fight-row maneuvers">
+      <span class="lbl">{{localize "BREATH.Fight.Maneuvers"}}</span>
+      {{#if fight.maneuvers.length}}
+      <ul class="maneuver-list">
+        {{#each fight.maneuvers}}
+        <li class="{{#if valid}}ready{{else}}muted{{/if}}" title="{{notes}}"><b>{{name}}</b> <em>{{when}}</em></li>
+        {{/each}}
+      </ul>
+      {{else}}<span class="muted">{{#if fight.fullManeuvers}}{{localize "BREATH.Fight.NoManeuvers"}}{{else}}{{localize "BREATH.Fight.NoManeuverAccess"}}{{/if}}</span>{{/if}}
+    </div>
   </div>
 
   <h2 class="sec">{{localize "BREATH.Items"}}</h2>
