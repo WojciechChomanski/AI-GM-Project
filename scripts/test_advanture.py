@@ -93,12 +93,6 @@ def test_adventure():
                 weapon_damage=20,
             )
             print(f"⚔️ {char.name} -> {enemy.name}: hit={result.get('hit')} damage={result.get('damage')}")
-            if char.class_name == "Mage":
-                magic_system.cast_spell(char, enemy, "tide_wail", CombatHealthManager(char), CombatHealthManager(enemy))
-            elif char.class_name == "Crusader_Knight":
-                magic_system.cast_spell(char, enemy, "holy_smite", CombatHealthManager(char), CombatHealthManager(enemy))
-            elif char.class_name == "Holy_Judge":
-                magic_system.cast_spell(char, enemy, "judgment_call", CombatHealthManager(char), CombatHealthManager(enemy))
 
     # Scenario 2: Social Encounter with Lyssa
     print("\n=== Scenario 2: Saffron Veil Seduction ===")
@@ -119,8 +113,6 @@ def test_adventure():
                 weapon_damage=20,
             )
             print(f"⚔️ {char.name} -> {enemy.name}: hit={result.get('hit')} damage={result.get('damage')}")
-            if char.race == "Dwarf":
-                magic_system.cast_spell(char, enemy, "rune_trap", CombatHealthManager(char), CombatHealthManager(enemy))
         faction_system = FactionSystem(char)
         faction_system.align_with_faction("iron_covenant", 20)
 
@@ -136,8 +128,6 @@ def test_adventure():
     for char in party:
         faction_system = FactionSystem(char)
         npc_system.interact(char, "drowned_matron")
-        if char.class_name == "Mage":
-            magic_system.cast_spell(char, char, "salt_kiss", CombatHealthManager(char), CombatHealthManager(char))
         faction_system.align_with_faction("daughters_drowned_moon", 10)
 
     # Scenario 6: Breath Purge Test
