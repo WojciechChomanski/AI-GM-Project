@@ -1,16 +1,24 @@
-// Breath and the Veil - melee combat in Foundry (no backend). Rules live in combat-rules.mjs.
-// Stance at the start of the turn, Parry / Block / Dodge, weapon attacks against the targeted token.
+// Breath and the Veil - melee combat in Foundry (no backend). Rules live in combat-rules.mjs and turn-rules.mjs.
+// Stance at the start of the turn, Parry / Block / Dodge, weapon attacks (with an optional maneuver) against the
+// targeted token, two actions per round, pain, crippled arms, stamina past the over-limit rule.
 // Nothing here reads or writes a hidden stat, and nothing here rolls or shows Breath: it stays passive and GM-only.
 import {
   COMBAT_RULES, STANCE_TYPES, DEFENSES, DAMAGE_TYPES, activeGuard, guardForStance, guardInfo, weaponGuards,
   usesTwoHandGuards, stanceChange, defenseUsed, resolveAttack, damageToZones, combatChatHtml, aimedPenalty,
+  painState, weaponManeuvers, maneuverValid,
 } from "./combat-rules.mjs";
+import { maneuverAccess } from "./turn-rules.mjs";
+import {
+  combatantOf, actionState, canAct, spendAction, updateExhaustion, syncMarkers, conditionsOf, setAmbush,
+} from "./turn.mjs";
 import { isShield, locationOf } from "./inventory.mjs";
 import { ZONE_IDS } from "./character.mjs";
 
 const ID = "breath-and-the-veil";
 const L = (key, data) => (data ? game.i18n.format(`BREATH.Fight.${key}`, data) : game.i18n.localize(`BREATH.Fight.${key}`));
 const zoneLabel = (z) => game.i18n.localize(`BREATH.Zone.${z}`);
+const FX_IDS = ["limb", "disarmed", "lose_maneuver", "unbalanced", "initiative", "shield_stripped", "counter"];
+const NOTE_IDS = ["disarmed", "disrupted", "not_valid", "no_valid"];
 
 // --- what the actor holds and wears ------------------------------------------------------------------------------
 export function weaponInHand(actor) {
@@ -27,9 +35,14 @@ export function wornArmor(actor) {
     .map((i) => ({ rating: i.system.rating, coverage: i.system.coverage }));
 }
 
+/** Pain and crippled limbs from the actor's zones (rules/combat_rules.json pain_penalties, cripple_rules). */
+export function painOf(actor) {
+  return painState(actor?.system?.resources?.zones || {}, { zoneDamageType: actor?.getFlag?.(ID, "zoneDamageType") || {} });
+}
+
 function gripOpts(actor, weapon) {
   return { twoHanded: usesTwoHandGuards(weapon?.system, { shieldEquipped: !!shieldInHand(actor),
-    grip: actor.system?.combat?.grip }) };
+    grip: actor.system?.combat?.grip, armCrippled: painOf(actor).armCrippled }) };
 }
 
 export function currentGuard(actor) {
@@ -38,12 +51,15 @@ export function currentGuard(actor) {
   return activeGuard(w?.system || {}, { guard: c.current_guard, stance: c.stance || "neutral", ...gripOpts(actor, w) });
 }
 
-// --- turn state (stance once, at the start of the actor's own turn) ----------------------------------------------
-function combatantOf(combat, actor) {
-  if (!combat) return null;
-  return combat.combatants.find((c) => (actor.isToken ? c.tokenId === actor.token?.id : c.actorId === actor.id)) || null;
+function classKey(actor) {
+  return actor?.system?.details?.class_name || "";
 }
 
+export function maneuverAccessOf(actor) {
+  return maneuverAccess({ className: classKey(actor), actorType: actor?.type || "character" });
+}
+
+// --- turn state (stance once, at the start of the actor's own turn) ----------------------------------------------
 export function turnState(actor) {
   const combat = game.combat;
   const me = combat?.started ? combatantOf(combat, actor) : null;
@@ -64,15 +80,23 @@ async function markTurn(actor, what) {
   await actor.setFlag(ID, "turn", next);
 }
 
+/** Stamina may go below 0 (scripts/character.py consume_stamina: "pushing beyond limits"); the over-limit rule in
+ *  turn-rules.mjs decides when that becomes a collapse. */
 async function spendStamina(actor, n) {
   if (!n) return;
   const sta = actor.system.resources.stamina;
-  await actor.update({ "system.resources.stamina.value": Math.max(0, Number(sta.value || 0) - n) });
+  await actor.update({ "system.resources.stamina.value": Number(sta.value || 0) - n });
+}
+
+function warnBlocked(reason) {
+  ui.notifications?.warn(L(`No.${reason}`));
 }
 
 /** Change stance (neutral / offensive / defensive) or pick a specific guard of the weapon in hand. */
 export async function setStance(actor, { stance = null, guard = null } = {}) {
   if (!actor?.isOwner) return;
+  const st = actionState(actor);
+  if (st.collapsed) return void warnBlocked("collapsed");
   const w = weaponInHand(actor);
   const opts = gripOpts(actor, w);
   const before = currentGuard(actor);
@@ -84,14 +108,21 @@ export async function setStance(actor, { stance = null, guard = null } = {}) {
   await actor.update({ "system.combat.stance": next.type, "system.combat.current_guard": next.generic ? "" : next.id });
   await spendStamina(actor, check.cost);
   await markTurn(actor, "changed");
+  await updateExhaustion(actor);
   if (check.cost) ui.notifications?.info(L("StanceCost", { guard: next.name, cost: check.cost }));
 }
 
-/** Put the weapon in hand away (into the worn pack, if there is one) and take another weapon in hand. */
+/** Put the weapon in hand away (into the worn pack, if there is one) and take another weapon in hand.
+ *  In combat this is one of the round's two actions, on your own turn (action_economy "interact": pick up).
+ *  Taking a weapon in hand also ends "disarmed". */
 export async function drawWeapon(actor, itemId) {
   if (!actor?.isOwner) return;
   const item = actor.items.get(itemId);
   if (!item || item.type !== "weapon") return;
+  const t = turnState(actor);
+  const block = canAct(actor);
+  if (t.inCombat && !t.isMyTurn) return void warnBlocked("not_your_turn");
+  if (block) return void warnBlocked(block);
   const current = weaponInHand(actor);
   if (current && current.id !== item.id) {
     const pack = actor.items.get(actor.system?.inventory?.backpack?.itemId || "");
@@ -101,6 +132,12 @@ export async function drawWeapon(actor, itemId) {
   }
   await item.update({ "system.equipped": true, "system.location": "body", "system.container_id": "" });
   await actor.update({ "system.combat.weapon_in_hand": item.id, "system.combat.current_guard": "" });
+  if (actor.getFlag(ID, "disarmed")) await actor.setFlag(ID, "disarmed", false);
+  if (t.inCombat) {
+    await spendAction(actor);
+    await markTurn(actor, "attacked");
+    await syncMarkers(actor);
+  }
 }
 
 // --- the attack --------------------------------------------------------------------------------------------------
@@ -109,14 +146,34 @@ function targetActor() {
   return t?.actor ? { token: t, actor: t.actor } : null;
 }
 
-async function askAttack(weapon) {
+/** Maneuvers the actor may pick with this weapon now: {name, valid (for the current guard and last defence)}. */
+export function maneuverChoices(actor, weapon) {
+  if (!weapon || maneuverAccessOf(actor) !== "full") return [];
+  const opts = gripOpts(actor, weapon);
+  const guard = currentGuard(actor);
+  const trigger = actor.getFlag?.(ID, "lastDefense") ? `after_${actor.getFlag(ID, "lastDefense")}` : "always";
+  return weaponManeuvers(weapon.system, opts).map((m) => {
+    const aimed = [].concat(m.effects?.aimed_zone || []);
+    return { name: m.name, aimedZones: aimed,
+      valid: maneuverValid(m, weapon.system, guard.id, { ...opts, trigger, aimedZone: aimed[0] || null }),
+      guards: [].concat(m.stance_required || []), triggers: [].concat(m.trigger || []), notes: m.effects?.notes || "" };
+  });
+}
+
+async function askAttack(actor, weapon) {
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const zones = [`<option value="">${L("NotAimed")}</option>`]
     .concat(ZONE_IDS.map((z) => `<option value="${z}">${zoneLabel(z)} (\u2212${aimedPenalty(z)})</option>`)).join("");
   const types = (weapon.system.damage_types?.length ? weapon.system.damage_types : [weapon.system.damage_type])
     .filter((t) => DAMAGE_TYPES.includes(t));
   const typeOpts = [`<option value="">${L("BestType")}</option>`]
     .concat(types.map((t) => `<option value="${t}">${L(t)}</option>`)).join("");
+  const mans = maneuverChoices(actor, weapon).filter((m) => m.valid);
+  const manOpts = [`<option value="">${L("NoManeuver")}</option>`]
+    .concat(mans.length ? [`<option value="auto">${L("BestManeuver")}</option>`] : [])
+    .concat(mans.map((m) => `<option value="${esc(m.name)}">${esc(m.name)}${m.aimedZones.length ? ` (${L("NeedsAim")})` : ""}</option>`)).join("");
   const content = `<div class="breath-roll-dialog">
+    ${maneuverAccessOf(actor) === "full" ? `<label>${L("Maneuver")} <select name="maneuver">${manOpts}</select></label>` : ""}
     <label>${L("Aim")} <select name="zone">${zones}</select></label>
     <label>${L("DamageType")} <select name="dtype">${typeOpts}</select></label>
     <label>${L("Modifier")} <input type="number" name="modifier" value="0" step="1"/></label>
@@ -129,18 +186,40 @@ async function askAttack(weapon) {
   });
 }
 
-/** Apply a resolved hit to the defender: zone damage and the defence stamina. */
-export async function applyHit(defender, { zones = {}, defenderStamina = 0 } = {}) {
+/** Apply a resolved attack to the defender: zone damage, the defence stamina (may go below 0), the maneuver
+ *  conditions, disarm, the defence used (for "after parry / block / dodge" maneuvers), the over-limit check. */
+export async function applyHit(defender, { zones = {}, defenderStamina = 0, defenderConditions = null,
+  defenderDisarmed = false, defense = "", damageType = null } = {}) {
   const patch = {};
-  for (const [z, d] of Object.entries(zones)) {
+  for (const [z, d] of Object.entries(zones || {})) {
     const cur = Number(defender.system.resources.zones?.[z]?.value || 0);
     patch[`system.resources.zones.${z}.value`] = Math.max(0, cur - d);
   }
   if (defenderStamina) {
     const sta = Number(defender.system.resources.stamina?.value || 0);
-    patch["system.resources.stamina.value"] = Math.max(0, sta - defenderStamina);
+    patch["system.resources.stamina.value"] = sta - defenderStamina;
   }
   if (Object.keys(patch).length) await defender.update(patch);
+  if (damageType && Object.keys(zones || {}).length) {
+    const last = { ...(defender.getFlag(ID, "zoneDamageType") || {}) };
+    for (const z of Object.keys(zones)) last[z] = damageType;
+    await defender.setFlag(ID, "zoneDamageType", last);
+  }
+  if (Array.isArray(defenderConditions)) await defender.setFlag(ID, "conditions", defenderConditions);
+  if (defenderDisarmed) await defender.setFlag(ID, "disarmed", true);
+  if (defense) await defender.setFlag(ID, "lastDefense", defense);
+  await updateExhaustion(defender);
+  await syncMarkers(defender);
+}
+
+function chatLabels() {
+  return { attack: L("Attack"), parry: L("parry"), block: L("block"), dodge: L("dodge"), hit: L("Hit"),
+    miss: L("Miss"), damage: L("Damage"), armor: L("Armor"), ap: L("AP"), aimed: L("Aim"),
+    slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt"), maneuver: L("Maneuver"), pain: L("Pain"),
+    armHurt: L("ArmHurt"), legHurt: L("LegHurt"), unbalanced: L("Unbalanced"), counter: L("Counter"),
+    parryCrippled: L("ParryCrippled"),
+    fx: Object.fromEntries(FX_IDS.map((k) => [k, L(`Fx.${k}`)])),
+    note: Object.fromEntries(NOTE_IDS.map((k) => [k, L(`Note.${k}`)])) };
 }
 
 export async function attackWith(actor, weapon) {
@@ -148,10 +227,12 @@ export async function attackWith(actor, weapon) {
   if (weaponInHand(actor)?.id !== weapon.id) return void ui.notifications?.warn(L("No.not_in_hand"));
   const t = turnState(actor);
   if (t.inCombat && !t.isMyTurn) return void ui.notifications?.warn(L("No.not_your_turn"));
+  const block = canAct(actor);
+  if (block) return void warnBlocked(block);
   const tgt = targetActor();
   if (!tgt) return void ui.notifications?.warn(L("No.no_target"));
   if (tgt.actor === actor) return void ui.notifications?.warn(L("No.self"));
-  const form = await askAttack(weapon);
+  const form = await askAttack(actor, weapon);
   if (!form) return null;
 
   const foe = tgt.actor;
@@ -159,38 +240,54 @@ export async function attackWith(actor, weapon) {
   const foeShield = shieldInHand(foe);
   const aGuard = currentGuard(actor);
   const dGuard = currentGuard(foe);
+  const aPain = painOf(actor);
+  const dPain = painOf(foe);
+  const lastDefense = actor.getFlag(ID, "lastDefense") || "";
+  const access = maneuverAccessOf(actor) === "full";
   const rA = await new Roll(`1d${COMBAT_RULES.die}`).evaluate();
   const rD = await new Roll(`1d${COMBAT_RULES.die}`).evaluate();
+  const rX = await new Roll(`1d${COMBAT_RULES.die}`).evaluate();   // only read by a maneuver with a disarm chance
   const res = resolveAttack(
     { weaponSkill: actor.system.attributes.weapon_skill?.value, dexterity: actor.system.attributes.dexterity?.value,
-      weapon: weapon.system, guard: aGuard },
+      weapon: weapon.system, guard: aGuard, twoHanded: gripOpts(actor, weapon).twoHanded,
+      maneuver: access && form.maneuver ? form.maneuver : null, conditions: conditionsOf(actor),
+      disarmed: !!actor.getFlag(ID, "disarmed"), pain: aPain.pain },
     { dexterity: foe.system.attributes.dexterity?.value, guard: dGuard, defense: foe.system.combat?.defense,
       shieldEquipped: !!foeShield, blockMultiplier: foeShield?.system?.rules?.block_multiplier,
-      hasWeapon: !!foeWeapon, armor: wornArmor(foe) },
-    { attack: rA.total, defense: rD.total },
-    { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier },
+      hasWeapon: !!foeWeapon, armor: wornArmor(foe), conditions: conditionsOf(foe),
+      disarmed: !!foe.getFlag(ID, "disarmed"), pain: dPain.pain, armCrippled: dPain.armCrippled },
+    { attack: rA.total, defense: rD.total, disarm: rX.total },
+    { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier,
+      trigger: lastDefense ? `after_${lastDefense}` : "always" },
   );
-  res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.aimedZone) : {};
+  res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.zone || res.aimedZone) : {};
 
-  const labels = { attack: L("Attack"), parry: L("parry"), block: L("block"), dodge: L("dodge"), hit: L("Hit"),
-    miss: L("Miss"), damage: L("Damage"), armor: L("Armor"), ap: L("AP"), aimed: L("Aim"),
-    slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt") };
   const canApply = foe.isOwner;
-  const pending = res.hit || res.defenderStamina;
-  let content = combatChatHtml(res, { attacker: actor.name, defender: tgt.token.name || foe.name, weapon: weapon.name,
-    attackerGuard: aGuard.name, defenderGuard: dGuard.name, zoneLabels: Object.fromEntries(ZONE_IDS.map((z) => [z, zoneLabel(z)])) }, labels);
-  if (pending && !canApply) content += `<button type="button" class="breath-apply" data-breath-apply>${L("ApplyGM")}</button>`;
+  const content0 = combatChatHtml(res, { attacker: actor.name, defender: tgt.token.name || foe.name, weapon: weapon.name,
+    attackerGuard: aGuard.name, defenderGuard: dGuard.name, zoneLabels: Object.fromEntries(ZONE_IDS.map((z) => [z, zoneLabel(z)])) },
+  chatLabels());
+  let content = content0;
+  if (!canApply) content += `<button type="button" class="breath-apply" data-breath-apply>${L("ApplyGM")}</button>`;
 
+  // the attacker: stamina, conditions (a used-up "lose next maneuver", a gained counter), the action, the trigger
   await spendStamina(actor, res.attackerStamina);
+  await actor.setFlag(ID, "conditions", res.attackerConditions);
+  if (lastDefense) await actor.setFlag(ID, "lastDefense", "");
+  await spendAction(actor);
   await markTurn(actor, "attacked");
-  if (pending && canApply) await applyHit(foe, res);
+  await updateExhaustion(actor, { acted: true });
+  await syncMarkers(actor);
+
+  const data = { target: foe.uuid, hit: res.hit, damage: res.damage, zones: res.zones, damageType: res.damageType,
+    defenderStamina: res.defenderStamina, defenderConditions: res.defenderConditions,
+    defenderDisarmed: res.defenderDisarmed, defense: res.defense, maneuver: res.maneuver, applied: !!canApply };
+  if (canApply) await applyHit(foe, data);
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: L("Flavor", { weapon: weapon.name }),
     content,
-    rolls: [rA, rD],
-    flags: { [ID]: { attack: { target: foe.uuid, hit: res.hit, damage: res.damage, zones: res.zones,
-      defenderStamina: res.defenderStamina, applied: !!(pending && canApply) } } },
+    rolls: res.disarmRoll ? [rA, rD, rX] : [rA, rD],
+    flags: { [ID]: { attack: data } },
   });
 }
 
@@ -213,6 +310,8 @@ export function registerCombatChat() {
   Hooks.on("renderChatMessageHTML", bind);
 }
 
+export { setAmbush };
+
 // --- for the sheet ---------------------------------------------------------------------------------------------
 export function combatContext(actor) {
   const w = weaponInHand(actor);
@@ -222,6 +321,16 @@ export function combatContext(actor) {
   const { guards, order } = weaponGuards(w?.system || {}, opts);
   const sign = (n) => (n > 0 ? `+${n}` : `${n}`);
   const turn = turnState(actor);
+  const acts = actionState(actor);
+  const pain = painOf(actor);
+  const conds = conditionsOf(actor);
+  const access = maneuverAccessOf(actor);
+  const condText = conds.map((c) => {
+    const key = { limb_disabled: "limb", lose_next_maneuver: "lose_maneuver", unbalanced: "unbalanced",
+      initiative: "initiative", shield_stripped: "shield_stripped", counter_defense: "counter" }[c.type];
+    return key ? L(`Fx.${key}`).replace("{zone}", c.zone ? zoneLabel(c.zone) : "").replace("{value}", String(Math.abs(c.value ?? 0))) : c.type;
+  });
+  if (actor.getFlag?.(ID, "disarmed")) condText.push(L("Fx.disarmed"));
   return {
     weapon: w ? { id: w.id, name: w.name } : null,
     guard: { ...g, label: g.generic ? L(`Stance.${g.type}`) : g.name, atk: sign(g.attack), def: sign(g.defense) },
@@ -237,5 +346,19 @@ export function combatContext(actor) {
       ap: !!i.system.armor_piercing, stamina: i.system.stamina_cost,
     })),
     turnNote: turn.inCombat ? (turn.isMyTurn ? (turn.attackedThisTurn || turn.changedThisTurn ? L("TurnLocked") : L("TurnOpen")) : L("TurnWait")) : "",
+    actions: { inCombat: acts.inCombat, left: acts.left, max: acts.max,
+      pips: Array.from({ length: acts.max }, (_, i) => ({ on: i < acts.left })) },
+    exhaustion: acts.collapsed ? L("Exhaustion.collapsed") : (acts.exhaustion === "critical" ? L("Exhaustion.critical") : ""),
+    surprised: acts.surprised,
+    staminaLimit: acts.staminaLimit,
+    pain: pain.pain, armCrippled: pain.armCrippled, legCrippled: pain.legCrippled,
+    conditions: condText,
+    maneuverAccess: access,
+    fullManeuvers: access === "full",
+    maneuvers: access === "full" ? maneuverChoices(actor, w).map((m) => ({ ...m,
+      when: [m.guards.map((id) => guards[id]?.name || id).join(" / "), m.triggers.filter((x) => x !== "always")
+        .map((x) => L(`Trigger.${x}`)).join(" / ")].filter(Boolean).join(" \u00b7 ") })) : [],
+    isGM: !!game.user?.isGM,
+    ambush: !!game.combat?.getFlag?.(ID, "ambush"),
   };
 }

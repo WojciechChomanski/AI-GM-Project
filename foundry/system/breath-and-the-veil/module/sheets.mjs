@@ -7,7 +7,7 @@ import {
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
-import { combatContext, setStance, drawWeapon, attackWith } from "./combat.mjs";
+import { combatContext, setStance, drawWeapon, attackWith, setAmbush } from "./combat.mjs";
 
 const ITEM_GROUPS = ["weapon", "armor", "class", "race", "gender", "talent", "advantage", "flaw", "skill"];
 const IDENTITY = new Set(["race", "gender", "class"]);
@@ -112,6 +112,7 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       setStance: BreathActorSheet.#setStance,
       drawWeapon: BreathActorSheet.#drawWeapon,
       attack: BreathActorSheet.#attack,
+      ambush: BreathActorSheet.#ambush,
     },
   };
   static PARTS = { sheet: { template: "systems/breath-and-the-veil/templates/actor-sheet.hbs" } };
@@ -207,6 +208,9 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   static async #attack(event, target) {
     const item = this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId);
     if (item) await attackWith(this.document, item);
+  }
+  static async #ambush(event, target) {
+    if (game.user?.isGM) await setAmbush(target.dataset.on === "1");
   }
   static async #deleteItem(event, target) {
     await this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.delete();

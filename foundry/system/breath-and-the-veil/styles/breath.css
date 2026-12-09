@@ -396,3 +396,14 @@
 .breath-combat .outcome { margin: 4px 0 0; font-weight: bold; }
 .breath-combat.hit .outcome { color: #8a1c10; }
 .breath-combat.miss .outcome { color: #2f5a2c; }
+
+/* round: actions left, pain, conditions, maneuvers (owner t17u) */
+.breath.sheet .action-pips { display: inline-flex; gap: 4px; }
+.breath.sheet .action-pips .pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #8a6a32; background: #4a4a4a; display: inline-block; }
+.breath.sheet .action-pips .pip.on { background: #2f5d2a; }
+.breath.sheet .fight-row .notice { color: #8a1c10; font-weight: bold; }
+.breath.sheet .fight-row .cond { font-size: 11px; padding: 1px 6px; border: 1px solid #8a6a32; border-radius: 8px; }
+.breath.sheet .maneuver-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.breath.sheet .maneuver-list li.muted { opacity: 0.55; }
+.breath-combat .line.maneuver b { color: #5a3d22; }
+.breath-combat .line.effects { font-style: italic; }
