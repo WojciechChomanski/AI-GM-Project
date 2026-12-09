@@ -341,7 +341,10 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   // one maneuver per action (combat_engine: disarmed -> none; "lose next maneuver" is used up first)
   let maneuver = null;
   let maneuverNote = "none";
-  if (attacker.disarmed) maneuverNote = "disarmed";
+  // attacker.noCommonManeuvers (ogres, owner t19u): the common maneuvers cannot resolve, whatever was asked for;
+  // nothing is consumed ("lose next maneuver" stays), the attack is a plain one.
+  if (attacker.noCommonManeuvers) maneuverNote = attacker.maneuver ? "ogre" : "none";
+  else if (attacker.disarmed) maneuverNote = "disarmed";
   else if (consumeCond(aConds, "lose_next_maneuver")) maneuverNote = "disrupted";
   else if (attacker.maneuver) {
     const c = chooseManeuver(w, ag.id, { name: attacker.maneuver, armor, trigger, aimedZone,

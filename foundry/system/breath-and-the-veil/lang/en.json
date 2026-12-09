@@ -232,7 +232,8 @@
         "disarmed": "Disarmed: no maneuver, a 2-point punch.",
         "disrupted": "Rung or disrupted: no maneuver this action.",
         "not_valid": "That maneuver is not valid here (guard, last defence or aim): plain attack.",
-        "no_valid": "No valid maneuver here: plain attack."
+        "no_valid": "No valid maneuver here: plain attack.",
+        "ogre": "Ogres fight with their own ways, not the common weapon maneuvers: plain attack."
       },
       "Exhaustion": {
         "critical": "Critically exhausted: one final action before collapse",

@@ -197,12 +197,18 @@ def test_maneuver_access_follows_class_tags():
     for k, t in tags.items():
         cls.setdefault(k, set(t))
     full, never = {"martial", "melee", "brute", "tank", "striker"}, {"caster", "veil_bound"}
-    want = sorted(k for k, t in cls.items() if t & full and not t & never)
+    # owner t19u: ogres never get the common maneuvers, whatever their tags say (their own live in rules/classes/ogre_*.json)
+    ogres = sorted(k for k, t in cls.items() if k.startswith("Ogre_"))
+    assert len(ogres) >= 5 and all(cls[k] & full for k in ogres)
+    want = sorted(k for k, t in cls.items() if t & full and not t & never and not k.startswith("Ogre_"))
     text = open(TURN_MJS, encoding="utf-8").read()
     m = re.search(r"FULL_MANEUVER_CLASSES = \[(.*?)\];", text, re.S)
     assert sorted(re.findall(r'"(\w+)"', m.group(1))) == want
     assert {"Crusader_Knight", "Warrior", "Outlaw_Mercenary_Warrior", "Knight"} <= set(want)
     assert not {"Mage", "Veil_Sorceress", "Cleric"} & set(want)
+    assert not set(ogres) & set(want)
+    assert not any("Ogre" in k for k in re.findall(r'"(\w+)"', m.group(1)))
+    assert "isOgre" in text and 'race: actor?.system?.details?.race' in open(os.path.join(MOD, "combat.mjs"), encoding="utf-8").read()
 
 
 def test_round_modules_never_touch_hidden_stats_or_active_holy_things():

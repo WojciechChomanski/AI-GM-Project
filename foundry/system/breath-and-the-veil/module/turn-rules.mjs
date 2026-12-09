@@ -18,6 +18,8 @@
 //   zone collapse rules/combat_rules.json zone_hp.collapse.zones_at_zero = 3 also means collapsed (no actions).
 //   maneuvers     full access for classes tagged martial / melee / brute / tank / striker in rules/class_tags.json
 //                 or the class file's role_tags, unless also caster / veil_bound. Everyone else starts without.
+//                 Ogres (race Ogre, or any Ogre_* class) never get the common maneuvers, whatever their tags say
+//                 (owner t19u); their own exclusive abilities live in rules/classes/ogre_*.json and are not touched here.
 // Hidden stats are never read or written here.
 
 export const TURN_RULES = {
@@ -31,15 +33,23 @@ export const TURN_RULES = {
 // rules/class_tags.json "tags" plus each rules/classes/*.json role_tags; tests/test_foundry_turns.py rebuilds it.
 export const MANEUVER_TAGS = { full: ["martial", "melee", "brute", "tank", "striker"], never: ["caster", "veil_bound"] };
 export const FULL_MANEUVER_CLASSES = [
-  "Crusader_Knight", "Knight", "Ogre_Behemoth", "Ogre_Brute", "Ogre_Flesh_Eater", "Ogre_Ravager", "Ogre_Stormbreaker",
-  "Outlaw_Mercenary_Warrior", "Rogue", "Stonewarden", "Warrior",
+  "Crusader_Knight", "Knight", "Outlaw_Mercenary_Warrior", "Rogue", "Stonewarden", "Warrior",
 ];
 
 const asInt = (v) => Math.trunc(Number(v) || 0);
 
+/** An ogre: race "Ogre" (system.details.race, rules/races.json) or any Ogre_* class
+ *  (Ogre_Brute, Ogre_Ravager, Ogre_Behemoth, Ogre_Flesh_Eater, Ogre_Stormbreaker, ...). Either one is enough. */
+export function isOgre({ race = "", className = "" } = {}) {
+  return String(race || "").trim().toLowerCase() === "ogre" || /^ogre(_|$)/i.test(String(className || "").trim());
+}
+
 /** "full": every maneuver of the weapon in hand; "none": plain attacks only.
- *  A class-less NPC or creature (the combat-test bandits) is a GM fighter and gets full access (assumption). */
-export function maneuverAccess({ className = "", actorType = "character" } = {}) {
+ *  Ogres are always "none": they do not use the common weapon maneuvers (owner t19u).
+ *  A class-less NPC or creature (the combat-test bandits) is a GM fighter and gets full access (assumption),
+ *  unless its race says Ogre. */
+export function maneuverAccess({ className = "", actorType = "character", race = "" } = {}) {
+  if (isOgre({ race, className })) return "none";
   if (className) return FULL_MANEUVER_CLASSES.includes(className) ? "full" : "none";
   return actorType === "character" ? "none" : "full";
 }
