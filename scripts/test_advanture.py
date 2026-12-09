@@ -30,6 +30,16 @@ def create_test_character(name, race, gender, class_name, stats):
         print(f"❌ Error creating character {name}: {e}")
         return None
 
+COMBAT_FIELDS = ("name", "race", "gender", "class_name", "total_hp", "max_stamina",
+                 "armor_weight", "inventory_weight", "shield_equipped", "weapon_equipped",
+                 "weapon", "armor", "strength", "dexterity", "weapon_skill", "agility")
+
+def combat_data(char, damage_type=None):
+    data = {f: getattr(char, f) for f in COMBAT_FIELDS}
+    if damage_type:
+        data["damage_type"] = damage_type
+    return data
+
 def test_adventure():
     try:
         combat_engine = CombatEngine()
@@ -77,15 +87,12 @@ def test_adventure():
     enemies = enemy_spawner.spawn_enemy("veilspawn_leviathan", 1) + enemy_spawner.spawn_enemy("drowned_thrall", 2)
     for char in party:
         for enemy in enemies:
-            combat_engine.attack_roll(
-                attacker=char,
-                defender=enemy,
+            result = combat_engine.attack_roll(
+                combat_data(char, damage_type="blunt"),
+                combat_data(enemy),
                 weapon_damage=20,
-                damage_type="blunt",
-                attacker_health=CombatHealthManager(char),
-                defender_health=CombatHealthManager(enemy),
-                environment="tight" if char.race == "Ogre" else "open"
             )
+            print(f"⚔️ {char.name} -> {enemy.name}: hit={result.get('hit')} damage={result.get('damage')}")
             if char.class_name == "Mage":
                 magic_system.cast_spell(char, enemy, "tide_wail", CombatHealthManager(char), CombatHealthManager(enemy))
             elif char.class_name == "Crusader_Knight":
@@ -106,14 +113,12 @@ def test_adventure():
     enemies = enemy_spawner.spawn_enemy("clockwork_golem", 2)
     for char in party:
         for enemy in enemies:
-            combat_engine.attack_roll(
-                attacker=char,
-                defender=enemy,
+            result = combat_engine.attack_roll(
+                combat_data(char, damage_type="blunt"),
+                combat_data(enemy),
                 weapon_damage=20,
-                damage_type="blunt",
-                attacker_health=CombatHealthManager(char),
-                defender_health=CombatHealthManager(enemy)
             )
+            print(f"⚔️ {char.name} -> {enemy.name}: hit={result.get('hit')} damage={result.get('damage')}")
             if char.race == "Dwarf":
                 magic_system.cast_spell(char, enemy, "rune_trap", CombatHealthManager(char), CombatHealthManager(enemy))
         faction_system = FactionSystem(char)
