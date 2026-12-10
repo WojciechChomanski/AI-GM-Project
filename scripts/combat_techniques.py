@@ -5,6 +5,7 @@ rules/weapons.json and rules/armors.json. See docs/COMBAT_STANCES_MANEUVERS.md."
 import json
 import os
 import random
+import re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
@@ -110,6 +111,21 @@ def guard_change_cost(previous, new, free_left=0, free_trick=False):
 
 
 # --- Maneuvers ---------------------------------------------------------------
+OGRE_NOTE = "ogre: no common weapon maneuvers"
+
+
+def is_ogre(who=None, class_name=None):
+    """True for an ogre: race "Ogre" or a class id starting with Ogre_ (mirrors the Foundry rule, owner t19u/t20u:
+    foundry/system/breath-and-the-veil/module/turn-rules.mjs isOgre). `who` is a race string, a dict or an object
+    with .race / .class_name (the engine's Combatant, or the attacker payload of /combat/attack)."""
+    def pick(name):
+        return who.get(name) if isinstance(who, dict) else getattr(who, name, None)
+    race = who if isinstance(who, str) else pick("race")
+    cls = class_name if class_name is not None else (None if isinstance(who, str) else pick("class_name"))
+    return (str(race or "").strip().lower() == "ogre"
+            or re.match(r"^ogre(_|$)", str(cls or "").strip(), re.I) is not None)
+
+
 def maneuvers_for(weapon):
     w = weapon_data(weapon)
     return MANEUVERS.get(w.get("guard_set") or "", [])
@@ -143,7 +159,10 @@ def maneuver_valid(m, weapon, stance, trigger="always", aimed_zone=None, perks=N
     return True
 
 
-def valid_maneuvers(weapon, stance, trigger="always", aimed_zone=None, perks=None, any_guard=False):
+def valid_maneuvers(weapon, stance, trigger="always", aimed_zone=None, perks=None, any_guard=False, attacker=None):
+    """attacker (optional): an ogre never has the common weapon maneuvers of rules/weapon_maneuvers.json."""
+    if attacker is not None and is_ogre(attacker):
+        return []
     return [m for m in maneuvers_for(weapon) if maneuver_valid(m, weapon, stance, trigger, aimed_zone, perks, any_guard)]
 
 
@@ -252,9 +271,11 @@ def score_maneuver(m, weapon, specs, base_damage, defeat=0):
 
 
 def choose_maneuver(weapon, stance, trigger="always", aimed_zone=None, perks=None, name=None,
-                    specs=None, base_damage=10, defeat=0, any_guard=False):
+                    specs=None, base_damage=10, defeat=0, any_guard=False, attacker=None):
     """ONE maneuver per action: the named one if valid, else the best valid one (or None).
-    Returns (maneuver or None, note)."""
+    Returns (maneuver or None, note). An ogre attacker gets none, asked for or not (owner t20u)."""
+    if attacker is not None and is_ogre(attacker):
+        return None, OGRE_NOTE
     opts = valid_maneuvers(weapon, stance, trigger, aimed_zone, perks, any_guard)
     if name:
         for m in opts:

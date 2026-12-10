@@ -8,11 +8,11 @@ class ManeuverHandler:
         self._e = ManeuverEngine()
         self.maneuvers = self._e.maneuvers_data
 
-    def get_applicable_maneuvers(self, weapon_type, stance, trigger, aimed_zone=None):
-        return self._e.get_available_maneuvers(weapon_type, stance, trigger, aimed_zone)
+    def get_applicable_maneuvers(self, weapon_type, stance, trigger, aimed_zone=None, attacker=None):
+        return self._e.get_available_maneuvers(weapon_type, stance, trigger, aimed_zone, attacker=attacker)
 
-    def get_bonus_effects(self, weapon_type, stance, trigger, aimed_zone=None, name=None):
-        m = self._e.select_maneuver(weapon_type, stance, trigger, aimed_zone, name)
+    def get_bonus_effects(self, weapon_type, stance, trigger, aimed_zone=None, name=None, attacker=None):
+        m = self._e.select_maneuver(weapon_type, stance, trigger, aimed_zone, name, attacker=attacker)
         out = {"attack_bonus": 0, "defense_bonus": 0, "stamina_cost_modifier": 0, "notes": [], "maneuver": None}
         if m:
             e = m["effects"]
