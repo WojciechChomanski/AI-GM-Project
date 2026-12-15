@@ -9,15 +9,15 @@
 3. Directional front/back armour: keep, drop, or design.
 4. Stamina regeneration: which table, and when it happens.
 5. Exact magic numbers (all current magic numbers are placeholders).
-6. Mage: allowed to use active magic, or not (permanent rule: active magic = Veil Sorceress only).
+6. ~~Mage active magic~~ — resolved: `mage.json` is female Human or Elf only, which the clarified rule allows.
 7. Aimed-strike penalties, durability numbers, per-shield block values (placeholders).
 8. Loose armour pieces (open PR 3).
 
 ## 2. Canon clean-up (small, needs approval)
 
-- `rules/classes/cleric.json`: remove or make passive the active `divine_verdict` and "Divine Shield"; check "Breath Purge".
-- `lore/core/lore_master.md`: remove the Smite mentions (lines 178 and 219).
-- `foundry/csb/CLASS_ITEM_CONTRACT.md`: update line 61, which still says the knight lists Smite and Divine Surge.
+- `rules/classes/cleric.json`: **still open.** `divine_verdict`, "Divine Shield" and "Breath Purge" still read as active powers. Not changed on this branch, because the instruction limited edits to the four documents and lore/docs Smite mentions. Needs Wojciech's yes to edit the rules file.
+- ~~`lore/core/lore_master.md` Smite mentions~~ — done on this branch.
+- ~~`foundry/csb/CLASS_ITEM_CONTRACT.md` line 61~~ — done on this branch.
 - `docs/ZONE_DAMAGE.md`: update armour numbers to the locked ratings.
 
 ## 3. Play at the table
