@@ -58,4 +58,4 @@ activation values: physical, passive, passive_breath, active_veil, forbidden.
 
 ## Conflicts resolved in v1.0
 
-crusader_knight.json still lists Smite and Divine_Surge as activated holy power. core_rules.txt forbids both for male classes. The Foundry item follows core_rules. Templar / Holy Judge / Cleric powers stay on Vocation items.
+Since PR 41, crusader_knight.json no longer lists the old active Smite and Divine_Surge. They are replaced by Consecrated_Strike, which is passive Breath (no button, no cost, no player choice). Lance_Thrust is kept. core_rules.txt forbids active holy power for male classes, and the Foundry item follows core_rules. Templar / Holy Judge / Cleric powers stay on Vocation items.

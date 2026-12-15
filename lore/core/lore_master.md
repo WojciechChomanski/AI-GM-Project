@@ -175,7 +175,7 @@ A biblical-grimdark world where **The Breath** (divine Word/Light) contends with
 ---
 
 ## Classes (Lore Shape)
-- **Human (Breath-bound):** *CrusaderKnight, Confessor, Judge*. Breath perks (Aegis/Sanctified Steel/Smite) only if **male**, **class has tag `breath_bound`**, **Virtue ≥ 70**, and **target is abomination**. Virtue fluctuates with behavior (defend innocent/fasting/confession vs. cruelty/vice/desecration).  
+- **Human (Breath-bound):** *CrusaderKnight, Confessor, Judge*. Passive Breath perks (Aegis/Sanctified Steel/Consecrated Strike) only if **male**, **class has tag `breath_bound`**, **Virtue ≥ 70**, and **target is abomination**. Virtue fluctuates with behavior (defend innocent/fasting/confession vs. cruelty/vice/desecration).  
 - **Elf:** *Hollow Warden, Arcanite, Sorceress (female-only)* — high power, high corruption; seduction/fear/rituals; at peak corruption becomes a **Veil vessel**.  
 - **Dwarf:** *Runebearer, Forge Sentinel, Ash Priest* — sealing, suppression, soul-metal gear; passive rune play.  
 - **Ogre:** *Ravager, Siegeborn* — grapples, shock, logistics, frenzy control; cannibal-heal risks.
@@ -216,7 +216,7 @@ A biblical-grimdark world where **The Breath** (divine Word/Light) contends with
   - `AI_GM_Project/rules/races.json` — Human Option B gate set.  
   - `AI_GM_Project/rules/class_tags.json` — tag e.g., `"CrusaderKnight": ["breath_bound"]`.  
   - `AI_GM_Project/rules/virtue_rules.json` — thresholds (`full:70`, `dim:40`), gains/losses.  
-  - `AI_GM_Project/rules/breath_config.json` — all Breath numbers (Aegis/Sanctified Steel/Smite tuning).  
+  - `AI_GM_Project/rules/breath_config.json` — all Breath numbers (Aegis/Sanctified Steel/Consecrated Strike tuning, all passive).  
   - `AI_GM_Project/lore/core/lore_master.json` — compact data mirror of this file.  
   - `AI_GM_Project/lore/factions/factions.json` — five core factions defined.  
   - `AI_GM_Project/lore/scrolls/scroll_of_light_and_fall.json` — verse-numbered scripture.  
