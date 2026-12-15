@@ -15,7 +15,7 @@
 
 ## 2. Canon clean-up (small, needs approval)
 
-- `rules/classes/cleric.json`: **still open.** `divine_verdict`, "Divine Shield" and "Breath Purge" still read as active powers. Not changed on this branch, because the instruction limited edits to the four documents and lore/docs Smite mentions. Needs Wojciech's yes to edit the rules file.
+- ~~`rules/classes/cleric.json` active powers~~ — done on this branch: `divine_verdict`, "Divine Shield" and "Breath Purge" removed, as Wojciech chose.
 - ~~`lore/core/lore_master.md` Smite mentions~~ — done on this branch.
 - ~~`foundry/csb/CLASS_ITEM_CONTRACT.md` line 61~~ — done on this branch.
 - `docs/ZONE_DAMAGE.md`: update armour numbers to the locked ratings.

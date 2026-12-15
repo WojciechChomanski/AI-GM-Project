@@ -39,19 +39,21 @@ Open pull requests: PR 13 (Foundry CSB combat sheet) and PR 3 (placeholder loose
 
 | Place | What it says | Status |
 |---|---|---|
-| `rules/classes/cleric.json` | active `divine_verdict` (15 holy damage, 8 stamina), level 2 unlock "Divine Shield (+10 defense buff)", level 3 unlock "Breath Purge (remove corruption, 10 stamina)" | **still present, not changed on this branch.** See "Cleric powers" below |
+| `rules/classes/cleric.json` | active `divine_verdict` (15 holy damage, 8 stamina), level 2 unlock "Divine Shield (+10 defense buff)", level 3 unlock "Breath Purge (remove corruption, 10 stamina)" | **cleaned on this branch**: all three removed, with Wojciech's yes. See "Cleric powers" below |
 | `lore/core/lore_master.md` lines 178 and 219 | listed "Smite" among Breath perks and "Smite tuning" | **cleaned on this branch**: now "passive Breath perks (Aegis/Sanctified Steel/Consecrated Strike)" and "Consecrated Strike tuning, all passive" |
 | `foundry/csb/CLASS_ITEM_CONTRACT.md` line 61 | said "crusader_knight.json still lists Smite and Divine_Surge" | **cleaned on this branch**: now says that since PR 41 the knight has passive Consecrated_Strike and Lance_Thrust is kept |
 | `scripts/test_advanture.py` `holy_smite` call | — | **fixed** by PR 48; no Smite left in that file |
 
-### Cleric powers (not changed)
+### Cleric powers (cleaned)
 
-`rules/classes/cleric.json` still holds three powers that read as active, player-triggered abilities of a male human class:
+`rules/classes/cleric.json` held three powers that read as active, player-triggered abilities of a male human class:
 - `divine_verdict` (in `abilities.active`): 15 holy damage, +10 vs corrupted, 8 stamina.
 - Level 2 unlock "Divine Shield (+10 defense buff)".
 - Level 3 unlock "Breath Purge (remove corruption, 10 stamina)".
 
-They were **not edited on this branch**. Wojciech's clean-up instruction said to change only the four documents and the lore/docs mentions of Smite. The Cleric is on hold: the Foundry pack builder skips it (`scripts/build_foundry_packs.py`), and `scripts/healing_system.py` `breath_purge` does nothing for a Cleric ("Cleric: on hold (redesign pending)"). The Cleric vocation in `rules/classes/crusader_knight.json` (tier 5) gives only the mundane rites Cleansing_Ritual, Church_Blessing and Purge_Corruption, so it does not point to any of the three powers. No test reads these three names from `cleric.json`.
+Wojciech chose to remove all three. On this branch they are **removed**: `abilities.active` and `progression.unlocks` are now empty objects (`{}`). Nothing new was added. The Cleric keeps its description, restrictions (male human), stats, XP table, Medicine rank 3 and medicine note.
+
+The Cleric is on hold: the Foundry pack builder skips it (`scripts/build_foundry_packs.py`), and `scripts/healing_system.py` `breath_purge` does nothing for a Cleric ("Cleric: on hold (redesign pending)"). The Cleric vocation in `rules/classes/crusader_knight.json` (tier 5) gives only the mundane rites Cleansing_Ritual, Church_Blessing and Purge_Corruption. No rules or data file points to the three removed names.
 
 Other points:
 - `rules/classes/mage.json`: **resolved** by the clarified rule. The Mage is restricted to gender Female and race Human or Elf, and has active abilities `veil_whisper` and `sacrificial_pact`. It allows neither males nor female dwarves, so it fits "active magic is allowed for any female human or female elf, regardless of class name".
