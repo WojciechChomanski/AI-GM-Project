@@ -1,0 +1,545 @@
+<div class="breath-armory" data-mode="{{#if isDemo}}demo{{else}}actor{{/if}}" data-stage="{{stageTab}}">
+  <!-- Top Navigation Bar -->
+  <header class="btv-armory-topbar">
+    <div class="btv-brand">
+      <img class="btv-crest" src="systems/breath-and-the-veil/assets/armory/crest.webp" alt="" width="34" height="34"/>
+      <span class="btv-brand-title">THE BREATH &amp; THE VEIL</span>
+    </div>
+    <nav class="btv-topnav" aria-label="Armory sections">
+      <button type="button" class="btv-nav-btn{{#if isNavArmory}} is-active{{/if}}" data-action="switchNav" data-nav="armory" aria-pressed="{{isNavArmory}}">
+        <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L4 5v6c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5l-8-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <span>Armory</span>
+      </button>
+      <span class="btv-nav-sep" aria-hidden="true"></span>
+      <button type="button" class="btv-nav-btn{{#if isNavCompare}} is-active{{/if}}" data-action="switchNav" data-nav="compare" aria-pressed="{{isNavCompare}}">
+        <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4 7h16M6 7l-3 7h6l-3-7zm12 0l-3 7h6l-3-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span>Compare</span>
+      </button>
+      <span class="btv-nav-sep" aria-hidden="true"></span>
+      <button type="button" class="btv-nav-btn{{#if isNavSaved}} is-active{{/if}}" data-action="switchNav" data-nav="saved" aria-pressed="{{isNavSaved}}">
+        <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>Saved sets</span>
+      </button>
+      <span class="btv-nav-sep" aria-hidden="true"></span>
+      <button type="button" class="btv-nav-btn{{#if isNavRules}} is-active{{/if}}" data-action="switchNav" data-nav="rules" aria-pressed="{{isNavRules}}">
+        <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H12v17H5.5A2.5 2.5 0 0 0 3 22V5.5zm18 0A2.5 2.5 0 0 0 18.5 3H12v17h6.5a2.5 2.5 0 0 1 2.5 2V5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span>Rules</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Hero Workshop Banner -->
+  <section class="btv-hero">
+    <div class="btv-hero-art" aria-hidden="true"></div>
+    <div class="btv-hero-content">
+      <div class="btv-eyebrow">CHARACTER CREATION <span class="btv-diamond" aria-hidden="true">◆</span></div>
+      <h1 class="btv-hero-title">Armory</h1>
+      <div class="btv-hero-sub">{{heroSubtitle}}</div>
+    </div>
+    <div class="btv-hero-tools">
+      {{#if isReadOnlyUser}}
+      <span class="btv-pill btv-pill-muted" title="Read-only observer permissions">Read-only view</span>
+      {{/if}}
+      <button type="button" class="btv-pill{{#if isDemo}} is-demo{{/if}}" data-action="toggleDemo" title="Toggle between this actor's live data and the isolated screenshot demonstration fixture">
+        {{#if isDemo}}Demo fixture active · Switch to {{snapshot.actorName}}{{else}}Preview demo fixture{{/if}}
+      </button>
+    </div>
+  </section>
+
+  {{#if actorChangedExternally}}
+  <div class="btv-banner btv-banner-warn" role="status">
+    <span>The underlying actor changed while this Armory preview was open.</span>
+    <button type="button" class="btv-btn-inline" data-action="rebaseActor">Rebase preview from actor</button>
+  </div>
+  {{/if}}
+
+  {{#if saveNotice}}
+  <div class="btv-banner btv-banner-info" role="status">{{saveNotice}}</div>
+  {{/if}}
+
+  <!-- ==================== VIEW 1: ARMORY (3-COLUMN MASTER) ==================== -->
+  {{#if isNavArmory}}
+  <main class="btv-armory-grid">
+    <!-- LEFT COLUMN: EQUIPMENT -->
+    <aside class="btv-panel btv-equipment" aria-label="Equipment">
+      <div class="btv-panel-head">
+        <div class="btv-panel-title-wrap">
+          <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l5 2 5-2 3 4-2 3v9H6v-9L4 8l3-4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <h2 class="btv-panel-title">Equipment</h2>
+        </div>
+        <button type="button" class="btv-icon-btn" data-action="resetPreview" title="Reset preview to starting state" aria-label="Reset preview">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="btv-preset-wrap">
+        <svg class="btv-ico btv-preset-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L3 8l9 5 9-5-9-5zm-9 9l9 5 9-5m-18 4l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <select class="btv-select" data-armory-preset aria-label="Equipment preset">
+          {{#each presets}}
+          <option value="{{id}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+          {{/each}}
+        </select>
+      </div>
+
+      <ul class="btv-slot-list" role="list">
+        {{#each equipmentRows}}
+        <li class="btv-slot-item{{#if expanded}} is-expanded{{/if}}{{#if isUnequipped}} is-empty{{/if}}">
+          <button type="button" class="btv-slot-btn" data-action="toggleRow" data-row-id="{{id}}" aria-expanded="{{expanded}}">
+            <span class="btv-slot-thumb">
+              {{#if icon}}
+              <img src="{{icon}}" alt="" width="44" height="44"/>
+              {{else}}
+              <span class="btv-slot-plus" aria-hidden="true">+</span>
+              {{/if}}
+            </span>
+            <span class="btv-slot-meta">
+              <span class="btv-slot-name">{{label}}</span>
+              <span class="btv-slot-tier tier-{{tierGroup}}">
+                {{tierLabel}}{{#unless isUnequipped}}{{#unless linkedSides}}{{#if (eq direction "front")}} · Front only{{/if}}{{#if (eq direction "back")}} · Back only{{/if}}{{/unless}}{{/unless}}
+              </span>
+            </span>
+            <span class="btv-slot-chev" aria-hidden="true">⌄</span>
+          </button>
+
+          {{#if expanded}}
+          <div class="btv-slot-editor">
+            <label class="btv-field">
+              <span>Armor tier</span>
+              <select class="btv-select-sm" data-armory-tier="{{id}}">
+                {{#each tiers}}
+                <option value="{{id}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+                {{/each}}
+              </select>
+            </label>
+            <label class="btv-field">
+              <span>Surface coverage</span>
+              <select class="btv-select-sm" data-armory-dir="{{id}}"{{#if isUnequipped}} disabled{{/if}}>
+                {{#each directions}}
+                <option value="{{id}}"{{#if selected}} selected{{/if}}>{{label}}</option>
+                {{/each}}
+              </select>
+            </label>
+            <p class="btv-slot-note">{{note}}</p>
+          </div>
+          {{/if}}
+        </li>
+        {{/each}}
+      </ul>
+    </aside>
+
+    <!-- CENTER COLUMN: CHARACTER / PROTECTION / CONDITION STAGE -->
+    <section class="btv-panel btv-stage-panel" aria-label="Armor visualization">
+      <div class="btv-stage-tabs" role="tablist">
+        <button type="button" role="tab" class="btv-stage-tab{{#if isStageCharacter}} is-active{{/if}}" data-action="switchStage" data-stage="character" aria-selected="{{isStageCharacter}}">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c0-3.8 3.1-6 7-6s7 2.2 7 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Character</span>
+        </button>
+        <button type="button" role="tab" class="btv-stage-tab{{#if isStageProtection}} is-active{{/if}}" data-action="switchStage" data-stage="protection" aria-selected="{{isStageProtection}}">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L5 6v5.5c0 4.6 3 8.8 7 9.8 4-1 7-5.2 7-9.8V6l-7-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          <span>Protection</span>
+        </button>
+        <button type="button" role="tab" class="btv-stage-tab{{#if isStageCondition}} is-active{{/if}}" data-action="switchStage" data-stage="condition" aria-selected="{{isStageCondition}}">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Condition</span>
+        </button>
+      </div>
+
+      <div class="btv-stage-body">
+        <div class="btv-stage-labels" aria-hidden="true">
+          <span>FRONT</span>
+          <span>BACK</span>
+        </div>
+
+        <div class="btv-parchment-frame">
+          {{#if useCrusaderArt}}
+          <img class="btv-parchment-art" src="systems/breath-and-the-veil/assets/armory/crusader-parchment.webp" alt="Front and back inked Crusader Knight figures" width="689" height="629"/>
+          {{else}}
+          <div class="btv-fallback-parchment">
+            <div class="btv-fallback-caption">{{fallbackArtLabel}}</div>
+            <svg class="btv-fallback-svg" viewBox="0 0 689 629" role="img" aria-label="Anatomical front and back schematic">
+              <g fill="none" stroke="#3c2d1d" stroke-width="2" opacity="0.72">
+                <!-- Compass lines -->
+                <circle cx="344" cy="314" r="245" stroke-width="1" opacity="0.35"/>
+                <line x1="344" y1="30" x2="344" y2="598" stroke-width="1" opacity="0.25"/>
+                <line x1="60" y1="314" x2="628" y2="314" stroke-width="1" opacity="0.25"/>
+                <!-- Front silhouette -->
+                <ellipse cx="187" cy="40" rx="22" ry="27"/>
+                <path d="M168,68 L206,68 L212,92 L162,92 Z"/>
+                <path d="M144,93 L230,93 L226,240 L148,240 Z"/>
+                <path d="M144,96 L108,112 L80,288 L116,292 L134,198 L146,145"/>
+                <path d="M230,96 L266,112 L294,288 L258,292 L240,198 L228,145"/>
+                <path d="M148,240 L187,306 L168,425 L154,565 L114,565 L124,420 L132,285 Z"/>
+                <path d="M226,240 L187,306 L206,425 L220,565 L260,565 L250,420 L242,285 Z"/>
+                <!-- Back silhouette -->
+                <ellipse cx="503" cy="40" rx="22" ry="27"/>
+                <path d="M484,68 L522,68 L528,92 L478,92 Z"/>
+                <path d="M460,93 L546,93 L542,240 L464,240 Z"/>
+                <path d="M460,96 L424,112 L396,288 L432,292 L450,198 L462,145"/>
+                <path d="M546,96 L582,112 L610,288 L574,292 L556,198 L544,145"/>
+                <path d="M464,240 L503,306 L484,425 L470,565 L430,565 L440,420 L448,285 Z"/>
+                <path d="M542,240 L503,306 L522,425 L536,565 L576,565 L566,420 L558,285 Z"/>
+              </g>
+            </svg>
+          </div>
+          {{/if}}
+
+          <!-- Registered Interactive SVG Overlay (689x629) -->
+          <svg class="btv-overlay-svg" viewBox="0 0 689 629" preserveAspectRatio="xMidYMid meet" aria-label="Hit zone overlay">
+            <defs>
+              <pattern id="btv-hatch-exposed" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="rgba(182, 34, 28, 0.52)"/>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(90, 10, 8, 0.72)" stroke-width="2.4"/>
+              </pattern>
+              <pattern id="btv-hatch-bleed" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                <rect width="7" height="7" fill="rgba(196, 36, 30, 0.60)"/>
+                <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(110, 12, 10, 0.8)" stroke-width="2"/>
+              </pattern>
+            </defs>
+
+            <!-- Protection & interactive hit zones -->
+            <g class="btv-zones-layer">
+              {{#each overlayZones}}
+              <path
+                class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{frontGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
+                d="{{frontPath}}"
+                data-action="selectZone"
+                data-zone-id="{{id}}"
+                data-row-id="{{rowId}}"
+                tabindex="0"
+                role="button"
+                aria-label="{{frontLabel}} (Front): {{frontTierLabel}}, HP {{hpValue}}/{{hpMax}}"
+              >
+                <title>{{frontLabel}} (Front): {{frontTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
+              </path>
+              <path
+                class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{backGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
+                d="{{backPath}}"
+                data-action="selectZone"
+                data-zone-id="{{id}}"
+                data-row-id="{{rowId}}"
+                tabindex="0"
+                role="button"
+                aria-label="{{backLabel}} (Back): {{backTierLabel}}, HP {{hpValue}}/{{hpMax}}"
+              >
+                <title>{{backLabel}} (Back): {{backTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
+              </path>
+              {{/each}}
+            </g>
+
+            <!-- Condition callout pins & leader lines -->
+            {{#if isStageCondition}}
+            <g class="btv-condition-layer">
+              {{#each conditionData.markers}}
+              {{#if zonePath}}
+              <path class="btv-cond-zone-fill" d="{{zonePath}}" fill="url(#btv-hatch-bleed)" stroke="#8b1b15" stroke-width="1.6"/>
+              {{/if}}
+              <line class="btv-leader-line" x1="{{ax}}" y1="{{ay}}" x2="{{lx}}" y2="{{ly}}" stroke="#e4bc62" stroke-width="2.2"/>
+              <circle cx="{{ax}}" cy="{{ay}}" r="4" fill="#e4bc62" stroke="#18120c" stroke-width="1.5"/>
+              {{#if (eq kind "bleeding")}}
+              <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                <circle r="15" fill="#18110d" stroke="#d4a23a" stroke-width="2"/>
+                <path d="M0,-8 C4,-2 6,2 6,5 A6,6 0 1,1 -6,5 C-6,2 -4,-2 0,-8 Z" fill="#c92e26" stroke="#420907" stroke-width="1"/>
+                <title>{{label}}</title>
+              </g>
+              {{else}}
+              <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                <polygon points="0,-10 10,0 0,10 -10,0" fill="#e0ad42" stroke="#18110d" stroke-width="2"/>
+                <title>{{label}}</title>
+              </g>
+              {{/if}}
+              {{/each}}
+            </g>
+            {{/if}}
+          </svg>
+        </div>
+
+        <!-- Bottom Legend Bar (keeps figure height stationary across tabs) -->
+        <footer class="btv-stage-legend">
+          {{#if isStageProtection}}
+          <span class="btv-leg-item"><i class="btv-swatch sw-exposed"></i> Exposed</span>
+          <span class="btv-leg-item"><i class="btv-swatch sw-light"></i> Light</span>
+          <span class="btv-leg-item"><i class="btv-swatch sw-medium"></i> Medium</span>
+          <span class="btv-leg-item"><i class="btv-swatch sw-heavy"></i> Heavy</span>
+          {{else if isStageCondition}}
+          <span class="btv-leg-item"><i class="btv-drop-ico"></i> Bleeding</span>
+          <span class="btv-leg-item"><i class="btv-swatch sw-heavy"></i> Damaged armor</span>
+          {{else}}
+          <span class="btv-leg-hint">Select any armor row or body region to inspect tiers and directional coverage.</span>
+          {{/if}}
+        </footer>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: SET TOTALS (Character/Protection) OR CONDITION (Condition) -->
+    <aside class="btv-panel btv-right-panel" aria-label="{{#if isStageCondition}}Condition summary{{else}}Set totals{{/if}}">
+      {{#if isStageCondition}}
+      <div class="btv-panel-head">
+        <div class="btv-panel-title-wrap">
+          <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h2 class="btv-panel-title">Condition</h2>
+        </div>
+        <span class="btv-badge{{#if conditionData.isDemo}} is-demo{{/if}}">{{conditionData.badge}}</span>
+      </div>
+
+      <div class="btv-cond-sections">
+        <div class="btv-cond-block">
+          <h3 class="btv-cond-heading"><span class="btv-cond-drop" aria-hidden="true"></span> Injuries</h3>
+          {{#if conditionData.injuries.length}}
+          <ul class="btv-cond-list">
+            {{#each conditionData.injuries}}
+            <li><span>{{label}}</span><strong class="txt-bleed">{{status}}</strong></li>
+            {{/each}}
+          </ul>
+          {{else}}
+          <p class="btv-muted">No recorded injuries.</p>
+          {{/if}}
+        </div>
+
+        <div class="btv-divider" aria-hidden="true"><span>◆</span></div>
+
+        <div class="btv-cond-block">
+          <h3 class="btv-cond-heading">
+            <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L4 5v6c0 5 3.4 9.5 8 11 4.6-1.5 8-6 8-11V5l-8-3zm0 5l-2 4 3 2-2 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            Equipment damage
+          </h3>
+          {{#if conditionData.equipmentDamage.length}}
+          <ul class="btv-cond-list">
+            {{#each conditionData.equipmentDamage}}
+            <li><span>{{label}}</span><strong class="txt-gold">{{status}}</strong></li>
+            {{/each}}
+          </ul>
+          {{else}}
+          <p class="btv-muted">No damaged armor recorded (unrecorded durability is not assumed damaged).</p>
+          {{/if}}
+        </div>
+
+        <div class="btv-divider" aria-hidden="true"><span>◆</span></div>
+
+        <div class="btv-cond-block">
+          <h3 class="btv-cond-heading">
+            <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Other areas
+          </h3>
+          <p class="btv-muted">{{conditionData.otherSummary}}</p>
+        </div>
+      </div>
+
+      {{else}}
+      <div class="btv-panel-head">
+        <div class="btv-panel-title-wrap">
+          <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11m7 9V5m7 15v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <h2 class="btv-panel-title">Set totals</h2>
+        </div>
+        <span class="btv-badge{{#if totals.isDemo}} is-demo{{/if}}">{{totals.badge}}</span>
+      </div>
+
+      <div class="btv-metrics">
+        <div class="btv-metric">
+          <div class="btv-metric-row">
+            <span class="btv-metric-lbl">
+              <svg class="btv-ico btv-ico-gold" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L5 6v5.5c0 4.6 3 8.8 7 9.8 4-1 7-5.2 7-9.8V6l-7-3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              Protection
+            </span>
+            <span class="btv-metric-val">{{totals.protectionLabel}}</span>
+          </div>
+          <div class="btv-segbar seg-gold" aria-hidden="true">
+            {{#each totals.protectionBars}}<i class="{{#if filled}}on{{/if}}"></i>{{/each}}
+          </div>
+          {{#unless totals.isDemo}}<div class="btv-metric-sub">{{totals.protectionSub}}</div>{{/unless}}
+        </div>
+
+        <div class="btv-metric">
+          <div class="btv-metric-row">
+            <span class="btv-metric-lbl">
+              <svg class="btv-ico btv-ico-blue" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 0 1 8 0h3l1 12H4L5 8h3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              Weight
+            </span>
+            <span class="btv-metric-val">{{totals.weightLabel}}</span>
+          </div>
+          <div class="btv-segbar seg-blue" aria-hidden="true">
+            {{#each totals.weightBars}}<i class="{{#if filled}}on{{/if}}"></i>{{/each}}
+          </div>
+          {{#unless totals.isDemo}}<div class="btv-metric-sub">{{totals.weightSub}}</div>{{/unless}}
+        </div>
+
+        <div class="btv-metric">
+          <div class="btv-metric-row">
+            <span class="btv-metric-lbl">
+              <svg class="btv-ico btv-ico-green" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              Stamina cost
+            </span>
+            <span class="btv-metric-val">{{totals.staminaLabel}}</span>
+          </div>
+          <div class="btv-segbar seg-green" aria-hidden="true">
+            {{#each totals.staminaBars}}<i class="{{#if filled}}on{{/if}}"></i>{{/each}}
+          </div>
+          {{#unless totals.isDemo}}<div class="btv-metric-sub">{{totals.staminaSub}}</div>{{/unless}}
+        </div>
+      </div>
+
+      <div class="btv-divider" aria-hidden="true"><span>◆</span></div>
+
+      <div class="btv-coverage-block">
+        <h3 class="btv-subhead">Coverage</h3>
+        <div class="btv-cov-row">
+          <span class="btv-cov-lbl">Front</span>
+          <div class="btv-cov-track"><i style="width: {{totals.frontCoveragePct}}%"></i></div>
+          <span class="btv-cov-num">{{totals.frontCoverageLabel}}</span>
+        </div>
+        <div class="btv-cov-row">
+          <span class="btv-cov-lbl">Back</span>
+          <div class="btv-cov-track"><i style="width: {{totals.backCoveragePct}}%"></i></div>
+          <span class="btv-cov-num">{{totals.backCoverageLabel}}</span>
+        </div>
+        {{#unless totals.isDemo}}<div class="btv-metric-sub">{{totals.coverageNote}}</div>{{/unless}}
+      </div>
+
+      <div class="btv-exposed-block">
+        <h3 class="btv-subhead">Exposed areas</h3>
+        <p class="btv-exposed-text">{{totals.exposedSummary}}</p>
+      </div>
+      {{/if}}
+
+      <div class="btv-right-actions">
+        <button type="button" class="btv-btn-primary" data-action="saveSetQuick" title="Save this preview set (never equips gear)">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span>Save set</span>
+        </button>
+        <button type="button" class="btv-btn-secondary" data-action="openCompare">
+          <svg class="btv-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4 7h16M6 7l-3 7h6l-3-7zm12 0l-3 7h6l-3-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <span>Compare sets</span>
+        </button>
+      </div>
+    </aside>
+  </main>
+  {{/if}}
+
+  <!-- ==================== VIEW 2: COMPARE ==================== -->
+  {{#if isNavCompare}}
+  <main class="btv-subview btv-panel">
+    <div class="btv-panel-head">
+      <h2 class="btv-panel-title">Compare Current Actor vs Preview</h2>
+      <button type="button" class="btv-btn-inline" data-action="switchNav" data-nav="armory">Back to Armory</button>
+    </div>
+
+    <div class="btv-compare-cards">
+      <div class="btv-card">
+        <h3>Carried Load &amp; Encumbrance</h3>
+        <p>Worn mass delta: <strong>{{comparison.wornDeltaKg}} kg</strong> · Total carried delta: <strong>{{comparison.carriedDeltaKg}} kg</strong></p>
+        <p>Named load band (combat_rules 20/50/100%): <strong>{{comparison.loadBandBefore}}</strong> → <strong>{{comparison.loadBandAfter}}</strong></p>
+        <p>AP / Speed band (action_economy 50/80/100%): <strong>{{comparison.economyBandBefore}}</strong> → <strong>{{comparison.economyBandAfter}}</strong></p>
+        {{#if comparison.modularWeightUnknown}}
+        <p class="btv-warn-text">Note: Mixed piece-by-piece previews do not invent per-piece weights (modular weights undecided).</p>
+        {{/if}}
+      </div>
+      <div class="btv-card">
+        <h3>Carried Location Preview (Body vs Backpack)</h3>
+        {{#if carriedItems.length}}
+        <ul class="btv-carried-list">
+          {{#each carriedItems}}
+          <li>
+            <span>{{name}} <em>({{weightLabel}})</em></span>
+            <span class="btv-loc-btns">
+              <button type="button" class="btv-loc-btn{{#if isBody}} is-active{{/if}}" data-action="setItemLocation" data-item-id="{{id}}" data-location="body">Body</button>
+              <button type="button" class="btv-loc-btn{{#if isBackpack}} is-active{{/if}}" data-action="setItemLocation" data-item-id="{{id}}" data-location="backpack">Backpack</button>
+              <button type="button" class="btv-loc-btn{{#if isRemoved}} is-active{{/if}}" data-action="setItemLocation" data-item-id="{{id}}" data-location="removed">Leave behind</button>
+            </span>
+          </li>
+          {{/each}}
+        </ul>
+        {{else}}
+        <p class="btv-muted">No physical items on this actor.</p>
+        {{/if}}
+      </div>
+    </div>
+
+    <h3 class="btv-subhead">Zone Coverage Changes (Front delta: {{comparison.frontDelta}}, Back delta: {{comparison.backDelta}})</h3>
+    {{#if comparison.coverageChanges.length}}
+    <table class="btv-table">
+      <thead><tr><th>Hit Zone</th><th>Front (Before → After)</th><th>Back (Before → After)</th><th>Change</th></tr></thead>
+      <tbody>
+        {{#each comparison.coverageChanges}}
+        <tr>
+          <td>{{label}}</td>
+          <td>{{beforeFront}} → <strong>{{afterFront}}</strong></td>
+          <td>{{beforeBack}} → <strong>{{afterBack}}</strong></td>
+          <td>{{#if gained}}<span class="txt-green">Gained</span>{{/if}} {{#if lost}}<span class="txt-bleed">Lost</span>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="btv-muted">No coverage differences between current actor and preview.</p>
+    {{/if}}
+  </main>
+  {{/if}}
+
+  <!-- ==================== VIEW 3: SAVED SETS ==================== -->
+  {{#if isNavSaved}}
+  <main class="btv-subview btv-panel">
+    <div class="btv-panel-head">
+      <h2 class="btv-panel-title">Saved Preview Sets ({{snapshot.actorName}})</h2>
+      <button type="button" class="btv-btn-inline" data-action="switchNav" data-nav="armory">Back to Armory</button>
+    </div>
+    <p class="btv-muted">Saved per user, world and actor/token identity. Saving or loading a set updates this preview only and never equips gear on the actor.</p>
+
+    <div class="btv-save-bar">
+      <input type="text" class="btv-input" data-armory-save-name value="{{saveDraftName}}" placeholder="Name this preview set…"/>
+      <button type="button" class="btv-btn-primary btv-btn-sm" data-action="saveSetQuick">Save current preview</button>
+    </div>
+
+    {{#if savedSets.length}}
+    <ul class="btv-saved-list">
+      {{#each savedSets}}
+      <li class="btv-saved-item">
+        <div>
+          <strong>{{name}}</strong>
+          <div class="btv-muted">Preset: {{presetId}} · Saved {{savedAt}}</div>
+          {{#if stale}}
+          <div class="btv-warn-text">Stale item references: {{join missingItems}}</div>
+          {{/if}}
+        </div>
+        <div class="btv-saved-actions">
+          <button type="button" class="btv-btn-inline" data-action="loadSavedSet" data-set-id="{{id}}">Load preview</button>
+          <button type="button" class="btv-btn-inline btv-btn-danger" data-action="deleteSavedSet" data-set-id="{{id}}">Delete</button>
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <p class="btv-muted">No saved preview sets yet for this user and actor.</p>
+    {{/if}}
+  </main>
+  {{/if}}
+
+  <!-- ==================== VIEW 4: RULES & BOUNDARIES ==================== -->
+  {{#if isNavRules}}
+  <main class="btv-subview btv-panel">
+    <div class="btv-panel-head">
+      <h2 class="btv-panel-title">Armory Rules, Test Values &amp; Pending Decisions</h2>
+      <button type="button" class="btv-btn-inline" data-action="switchNav" data-nav="armory">Back to Armory</button>
+    </div>
+
+    <div class="btv-rules-grid">
+      <section class="btv-card">
+        <h3>Authoritative System Behavior (main)</h3>
+        <ul class="btv-rules-list">
+          {{#each rulesReference.authoritative}}<li>{{this}}</li>{{/each}}
+        </ul>
+      </section>
+      <section class="btv-card">
+        <h3>Demonstration &amp; Placeholder Values</h3>
+        <ul class="btv-rules-list">
+          {{#each rulesReference.testValues}}<li>{{this}}</li>{{/each}}
+        </ul>
+      </section>
+      <section class="btv-card btv-card-wide">
+        <h3>Needs Decision (Not Implemented as Live Combat Rules)</h3>
+        <ul class="btv-rules-list">
+          {{#each rulesReference.needsDecision}}<li>{{this}}</li>{{/each}}
+        </ul>
+      </section>
+    </div>
+  </main>
+  {{/if}}
+</div>

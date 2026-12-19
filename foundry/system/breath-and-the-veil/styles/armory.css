@@ -1,0 +1,1080 @@
+/* Breath and the Veil — Armory Stylesheet (strictly scoped to .breath-armory) */
+@import url("../assets/fonts/fonts.css");
+
+.breath-armory-window .window-content {
+  padding: 0;
+  background: #0c0907;
+  overflow: hidden;
+}
+
+.breath-armory {
+  --bg-obsidian: #0d0a08;
+  --bg-panel: #14100c;
+  --bg-panel-deep: #100c09;
+  --bg-row: #18130e;
+  --bg-row-hover: #211a13;
+  --brass-dim: #4c3d25;
+  --brass: #7d6439;
+  --brass-bright: #d4a23a;
+  --brass-glow: #e4bc62;
+  --ivory: #efe5cf;
+  --ivory-soft: #cbbda2;
+  --ivory-muted: #93846a;
+  --prot-exposed: #c42d26;
+  --prot-light: #b86d3b;
+  --prot-medium: #4e79a7;
+  --prot-heavy: #d6a33a;
+  --sta-green: #7ca46b;
+  --weight-blue: #6e98c2;
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: radial-gradient(circle at 50% 0%, #1b140d 0%, #0d0a08 60%);
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  line-height: 1.35;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.breath-armory *,
+.breath-armory *::before,
+.breath-armory *::after {
+  box-sizing: border-box;
+}
+
+.breath-armory button:focus-visible,
+.breath-armory select:focus-visible,
+.breath-armory input:focus-visible,
+.breath-armory [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--brass-glow);
+  outline-offset: 2px;
+}
+
+.breath-armory .btv-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+.breath-armory .btv-ico-gold { color: var(--brass-bright); }
+.breath-armory .btv-ico-blue { color: var(--weight-blue); }
+.breath-armory .btv-ico-green { color: var(--sta-green); }
+
+/* ==================== TOP NAVIGATION BAR ==================== */
+.breath-armory .btv-armory-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  flex: 0 0 52px;
+  padding: 0 22px 0 18px;
+  background: linear-gradient(180deg, #17120d 0%, #0e0b08 100%);
+  border-bottom: 1px solid var(--brass);
+}
+
+.breath-armory .btv-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.breath-armory .btv-crest {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border: 0;
+}
+
+.breath-armory .btv-brand-title {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+  text-shadow: 0 1px 2px #000;
+}
+
+.breath-armory .btv-topnav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.breath-armory .btv-nav-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--brass-dim);
+}
+
+.breath-armory .btv-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 16px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ivory-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 17px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.breath-armory .btv-nav-btn:hover {
+  color: var(--ivory);
+}
+
+.breath-armory .btv-nav-btn.is-active {
+  color: var(--brass-glow);
+  border-bottom-color: var(--brass-bright);
+}
+
+/* ==================== HERO WORKSHOP BANNER ==================== */
+.breath-armory .btv-hero {
+  position: relative;
+  height: 146px;
+  flex: 0 0 146px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--brass);
+  background: #0d0a08;
+  overflow: hidden;
+}
+
+.breath-armory .btv-hero-art {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(90deg, #0d0a08 0%, #0d0a08 17%, rgba(13,10,8,0.82) 25%, rgba(13,10,8,0.18) 38%, rgba(13,10,8,0.06) 100%),
+    url("../assets/armory/workshop-banner.webp");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: auto 100%;
+  pointer-events: none;
+}
+
+.breath-armory .btv-hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.breath-armory .btv-eyebrow {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--brass-glow);
+}
+
+.breath-armory .btv-diamond {
+  color: var(--brass-bright);
+  margin-left: 4px;
+}
+
+.breath-armory .btv-hero-title {
+  margin: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 54px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+  color: #f4ebd9;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.breath-armory .btv-hero-sub {
+  font-size: 17px;
+  color: var(--ivory-soft);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.breath-armory .btv-hero-tools {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.breath-armory .btv-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  background: rgba(15, 11, 8, 0.86);
+  color: var(--ivory-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.breath-armory .btv-pill:hover {
+  border-color: var(--brass-glow);
+  color: var(--ivory);
+}
+
+.breath-armory .btv-pill.is-demo {
+  border-color: var(--brass-bright);
+  color: var(--brass-glow);
+}
+
+.breath-armory .btv-pill-muted {
+  cursor: default;
+  color: var(--ivory-muted);
+}
+
+/* ==================== BANNERS ==================== */
+.breath-armory .btv-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 18px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--brass-dim);
+}
+.breath-armory .btv-banner-warn { background: #2c1910; color: #f2c98a; }
+.breath-armory .btv-banner-info { background: #182117; color: #cfe2c7; }
+
+/* ==================== 3-COLUMN MASTER GRID ==================== */
+.breath-armory .btv-armory-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(290px, 372px) minmax(480px, 1fr) minmax(300px, 430px);
+  gap: 12px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.breath-armory .btv-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: linear-gradient(180deg, #17120d 0%, #110d0a 100%);
+  border: 1px solid var(--brass);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.7), 0 4px 18px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.breath-armory .btv-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--brass-dim);
+  flex: 0 0 auto;
+}
+
+.breath-armory .btv-panel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.breath-armory .btv-panel-title {
+  margin: 0;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--ivory);
+  border: 0;
+}
+
+.breath-armory .btv-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--ivory-muted);
+  cursor: pointer;
+}
+.breath-armory .btv-icon-btn:hover {
+  color: var(--ivory);
+  border-color: var(--brass-dim);
+}
+
+/* ==================== LEFT COLUMN: EQUIPMENT ==================== */
+.breath-armory .btv-preset-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--brass-dim);
+  flex: 0 0 auto;
+}
+
+.breath-armory .btv-preset-ico {
+  position: absolute;
+  left: 24px;
+  color: var(--brass-bright);
+  pointer-events: none;
+}
+
+.breath-armory .btv-select {
+  width: 100%;
+  height: 38px;
+  padding: 0 28px 0 36px;
+  background: #1a140f;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.breath-armory .btv-slot-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px 10px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.breath-armory .btv-slot-item {
+  border-bottom: 1px solid rgba(93, 74, 45, 0.38);
+}
+
+.breath-armory .btv-slot-item:last-child {
+  border-bottom: 0;
+}
+
+.breath-armory .btv-slot-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  color: var(--ivory);
+  text-align: left;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.breath-armory .btv-slot-btn:hover {
+  background: var(--bg-row-hover);
+}
+
+.breath-armory .btv-slot-thumb {
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #120e0b;
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.breath-armory .btv-slot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+
+.breath-armory .btv-slot-plus {
+  font-size: 24px;
+  color: var(--ivory-muted);
+  line-height: 1;
+}
+
+.breath-armory .btv-slot-meta {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.breath-armory .btv-slot-name {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ivory);
+  line-height: 1.15;
+}
+
+.breath-armory .btv-slot-tier {
+  font-size: 14px;
+  color: var(--ivory-muted);
+}
+.breath-armory .btv-slot-tier.tier-light { color: #d38d5b; }
+.breath-armory .btv-slot-tier.tier-medium { color: #8ab4de; }
+.breath-armory .btv-slot-tier.tier-heavy { color: #e2b859; }
+.breath-armory .btv-slot-tier.tier-exposed { color: var(--ivory-muted); }
+
+.breath-armory .btv-slot-chev {
+  font-size: 18px;
+  color: var(--ivory-muted);
+  transition: transform 120ms ease;
+}
+.breath-armory .btv-slot-item.is-expanded .btv-slot-chev {
+  transform: rotate(180deg);
+  color: var(--brass-glow);
+}
+
+.breath-armory .btv-slot-editor {
+  padding: 8px 10px 10px 66px;
+  background: #120e0a;
+  border-top: 1px dashed var(--brass-dim);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.breath-armory .btv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ivory-soft);
+}
+
+.breath-armory .btv-select-sm {
+  height: 30px;
+  padding: 0 8px;
+  background: #1b150f;
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+}
+
+.breath-armory .btv-slot-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ivory-muted);
+  line-height: 1.3;
+}
+
+/* ==================== CENTER COLUMN: STAGE ==================== */
+.breath-armory .btv-stage-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 48px;
+  flex: 0 0 48px;
+  border-bottom: 1px solid var(--brass-dim);
+  background: #130f0b;
+}
+
+.breath-armory .btv-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ivory-soft);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.breath-armory .btv-stage-tab:hover {
+  color: var(--ivory);
+}
+
+.breath-armory .btv-stage-tab.is-active {
+  color: var(--ivory);
+  border-bottom-color: var(--brass-bright);
+  background: linear-gradient(180deg, rgba(212, 162, 58, 0.06) 0%, rgba(212, 162, 58, 0.14) 100%);
+}
+
+.breath-armory .btv-stage-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #1c150f;
+  position: relative;
+}
+
+.breath-armory .btv-stage-labels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 6px 24px 2px;
+  text-align: center;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: var(--ivory-soft);
+  background: linear-gradient(180deg, #1b140e 0%, #2a2016 100%);
+  flex: 0 0 auto;
+}
+
+.breath-armory .btv-parchment-frame {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 48%, #775f44 0%, #4b3927 68%, #251b12 100%);
+  overflow: hidden;
+}
+
+.breath-armory .btv-parchment-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  border: 0;
+}
+
+.breath-armory .btv-fallback-parchment {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 50%, #9b8465 0%, #6f5a40 65%, #3d2f20 100%);
+}
+
+.breath-armory .btv-fallback-caption {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  background: rgba(16, 12, 9, 0.85);
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  font-size: 12.5px;
+  color: var(--ivory-soft);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.breath-armory .btv-fallback-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.breath-armory .btv-overlay-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.breath-armory .btv-zone-shape {
+  cursor: pointer;
+  transition: opacity 120ms ease, stroke 120ms ease;
+}
+
+.breath-armory .btv-zone-shape.is-subtle {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 1.5;
+}
+.breath-armory .btv-zone-shape.is-subtle:hover,
+.breath-armory .btv-zone-shape.is-subtle.is-selected {
+  fill: rgba(212, 162, 58, 0.16);
+  stroke: var(--brass-glow);
+}
+
+.breath-armory .btv-zone-shape.is-prot {
+  mix-blend-mode: multiply;
+  stroke: rgba(22, 15, 10, 0.72);
+  stroke-width: 1.5;
+}
+.breath-armory .btv-zone-shape.is-prot.group-exposed {
+  fill: url(#btv-hatch-exposed);
+  mix-blend-mode: normal;
+  stroke: #8f1d17;
+}
+.breath-armory .btv-zone-shape.is-prot.group-light {
+  fill: rgba(204, 110, 46, 0.78);
+}
+.breath-armory .btv-zone-shape.is-prot.group-medium {
+  fill: rgba(66, 124, 184, 0.80);
+}
+.breath-armory .btv-zone-shape.is-prot.group-heavy {
+  fill: rgba(235, 174, 42, 0.84);
+}
+.breath-armory .btv-zone-shape.is-prot:hover,
+.breath-armory .btv-zone-shape.is-prot.is-selected {
+  stroke: #fff2cc;
+  stroke-width: 2.2;
+}
+
+.breath-armory .btv-stage-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  height: 36px;
+  flex: 0 0 36px;
+  background: #120e0a;
+  border-top: 1px solid var(--brass-dim);
+  font-size: 14px;
+  color: var(--ivory-soft);
+}
+
+.breath-armory .btv-leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.breath-armory .btv-swatch {
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.5);
+}
+.breath-armory .sw-exposed { background: var(--prot-exposed); }
+.breath-armory .sw-light { background: var(--prot-light); }
+.breath-armory .sw-medium { background: var(--prot-medium); }
+.breath-armory .sw-heavy { background: var(--prot-heavy); }
+
+.breath-armory .btv-drop-ico {
+  width: 10px;
+  height: 13px;
+  display: inline-block;
+  background: var(--prot-exposed);
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+}
+
+.breath-armory .btv-leg-hint {
+  font-size: 13px;
+  color: var(--ivory-muted);
+}
+
+/* ==================== RIGHT COLUMN: SET TOTALS & CONDITION ==================== */
+.breath-armory .btv-badge {
+  padding: 3px 10px;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  background: #1b150e;
+  color: var(--ivory-soft);
+  font-size: 13px;
+}
+.breath-armory .btv-badge.is-demo {
+  color: var(--brass-glow);
+  border-color: var(--brass-bright);
+}
+
+.breath-armory .btv-metrics {
+  padding: 14px 18px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.breath-armory .btv-metric-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.breath-armory .btv-metric-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  color: var(--ivory);
+}
+
+.breath-armory .btv-metric-val {
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.breath-armory .btv-segbar {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  height: 9px;
+}
+
+.breath-armory .btv-segbar i {
+  display: block;
+  background: #252019;
+  border-radius: 1px;
+}
+
+.breath-armory .seg-gold i.on { background: var(--brass-bright); }
+.breath-armory .seg-blue i.on { background: var(--weight-blue); }
+.breath-armory .seg-green i.on { background: var(--sta-green); }
+
+.breath-armory .btv-metric-sub {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--ivory-muted);
+}
+
+.breath-armory .btv-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 18px;
+  color: var(--brass-bright);
+  font-size: 10px;
+}
+.breath-armory .btv-divider::before,
+.breath-armory .btv-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--brass-dim);
+}
+
+.breath-armory .btv-coverage-block,
+.breath-armory .btv-exposed-block {
+  padding: 4px 18px 8px;
+}
+
+.breath-armory .btv-subhead {
+  margin: 0 0 8px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.breath-armory .btv-cov-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.breath-armory .btv-cov-lbl {
+  color: var(--ivory-soft);
+  font-size: 16px;
+}
+
+.breath-armory .btv-cov-track {
+  height: 9px;
+  background: #252019;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid #352b1e;
+}
+
+.breath-armory .btv-cov-track i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #b8842d 0%, #e5b857 100%);
+  border-radius: 4px;
+}
+
+.breath-armory .btv-cov-num {
+  text-align: right;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 15px;
+  color: var(--ivory);
+}
+
+.breath-armory .btv-exposed-text {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ivory-soft);
+}
+
+/* Condition right panel */
+.breath-armory .btv-cond-sections {
+  padding: 14px 18px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.breath-armory .btv-cond-heading {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.breath-armory .btv-cond-drop {
+  width: 12px;
+  height: 16px;
+  display: inline-block;
+  background: var(--prot-exposed);
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+}
+
+.breath-armory .btv-cond-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.breath-armory .btv-cond-list li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 17px;
+  color: var(--ivory-soft);
+}
+
+.breath-armory .txt-bleed { color: #df4339; font-weight: 600; }
+.breath-armory .txt-gold { color: var(--brass-glow); font-weight: 600; }
+.breath-armory .txt-green { color: var(--sta-green); font-weight: 600; }
+.breath-armory .btv-muted { color: var(--ivory-muted); margin: 0; font-size: 15px; }
+.breath-armory .btv-warn-text { color: #e8b35a; font-size: 14px; margin: 6px 0 0; }
+
+/* Bottom buttons */
+.breath-armory .btv-right-actions {
+  margin-top: auto;
+  padding: 12px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.breath-armory .btv-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid #d4a652;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #cfb073 0%, #a57d3e 55%, #87632d 100%);
+  color: #161008;
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.45);
+}
+
+.breath-armory .btv-btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+.breath-armory .btv-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  background: #17120d;
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.breath-armory .btv-btn-secondary:hover {
+  border-color: var(--brass-glow);
+  background: #211a13;
+}
+
+.breath-armory .btv-btn-inline {
+  padding: 5px 12px;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  background: #1b150f;
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+.breath-armory .btv-btn-inline:hover { border-color: var(--brass-glow); }
+.breath-armory .btv-btn-danger { border-color: #82302a; color: #f0958e; }
+
+/* ==================== SUBVIEWS: COMPARE / SAVED / RULES ==================== */
+.breath-armory .btv-subview {
+  flex: 1 1 auto;
+  margin: 12px;
+  padding: 0 18px 18px;
+  overflow-y: auto;
+}
+.breath-armory .btv-subview .btv-panel-head {
+  margin: 0 -18px 14px;
+}
+
+.breath-armory .btv-compare-cards,
+.breath-armory .btv-rules-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.breath-armory .btv-card {
+  padding: 14px;
+  background: #18130e;
+  border: 1px solid var(--brass-dim);
+  border-radius: 4px;
+}
+.breath-armory .btv-card h3 {
+  margin: 0 0 8px;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 16px;
+  color: var(--brass-glow);
+}
+.breath-armory .btv-card-wide { grid-column: 1 / -1; }
+
+.breath-armory .btv-carried-list,
+.breath-armory .btv-saved-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.breath-armory .btv-carried-list li,
+.breath-armory .btv-saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #120e0a;
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
+}
+
+.breath-armory .btv-loc-btns { display: flex; gap: 4px; }
+.breath-armory .btv-loc-btn {
+  padding: 3px 8px;
+  background: #1a140f;
+  border: 1px solid var(--brass-dim);
+  border-radius: 2px;
+  color: var(--ivory-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.breath-armory .btv-loc-btn.is-active {
+  border-color: var(--brass-bright);
+  color: var(--brass-glow);
+  background: #282015;
+}
+
+.breath-armory .btv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.breath-armory .btv-table th,
+.breath-armory .btv-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--brass-dim);
+  text-align: left;
+}
+.breath-armory .btv-table th {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 13px;
+  color: var(--brass-glow);
+}
+
+.breath-armory .btv-save-bar {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 16px;
+}
+.breath-armory .btv-input {
+  flex: 1 1 auto;
+  height: 38px;
+  padding: 0 12px;
+  background: #18130e;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+  color: var(--ivory);
+  font-family: "EB Garamond", Georgia, serif;
+  font-size: 16px;
+}
+.breath-armory .btv-btn-sm { height: 38px; font-size: 16px; }
+
+.breath-armory .btv-rules-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ivory-soft);
+}
+
+/* ==================== RESPONSIVE (1280x800 & NARROWER FOUNDRY WINDOWS) ==================== */
+@media (max-width: 1340px) {
+  .breath-armory .btv-hero { height: 112px; flex-basis: 112px; }
+  .breath-armory .btv-hero-title { font-size: 36px; }
+  .breath-armory .btv-armory-grid {
+    grid-template-columns: minmax(250px, 310px) minmax(400px, 1fr) minmax(270px, 330px);
+    gap: 8px;
+    padding: 8px;
+  }
+  .breath-armory .btv-slot-thumb { width: 38px; height: 38px; flex-basis: 38px; }
+  .breath-armory .btv-slot-name { font-size: 16px; }
+  .breath-armory .btv-btn-primary { height: 40px; font-size: 17px; }
+  .breath-armory .btv-btn-secondary { height: 36px; font-size: 16px; }
+}
+
+@media (max-width: 980px) {
+  .breath-armory { overflow-y: auto; }
+  .breath-armory .btv-armory-grid {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+  .breath-armory .btv-parchment-frame { min-height: 440px; }
+  .breath-armory .btv-compare-cards,
+  .breath-armory .btv-rules-grid { grid-template-columns: 1fr; }
+}
+
+/* Single Armory launch button on BreathActorSheet */
+.breath-sheet .armory-launch { margin-top: 6px; }
+.breath-sheet .armory-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: linear-gradient(180deg, #2a2015 0%, #17110b 100%);
+  border: 1px solid #8c6d3b;
+  border-radius: 3px;
+  color: #efe5cf;
+  font-family: "Cinzel", Georgia, serif;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.breath-sheet .armory-open-btn:hover { border-color: #e4bc62; color: #fff6e0; }

@@ -27,6 +27,11 @@
         </div>
       </div>
       {{#if lockNotice}}<p class="notice">{{lockNotice}}</p>{{/if}}
+      <div class="armory-launch">
+        <button type="button" class="armory-open-btn" data-action="openArmory" title="{{localize 'BREATH.Armory.OpenHint'}}">
+          <i class="fa-solid fa-shield-halved"></i> {{localize "BREATH.Armory.OpenButton"}}
+        </button>
+      </div>
       {{/if}}
     </div>
   </header>

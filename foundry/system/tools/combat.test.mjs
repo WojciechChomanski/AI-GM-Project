@@ -335,3 +335,63 @@ test("combat.mjs: stance in combat waits for your turn, costs 1 stamina, and loc
   await setStance(knight, { guard: "porta_di_ferro" });
   assert.equal(currentGuard(knight).id, "porta_di_ferro");
 });
+
+test("directional coverage in combat: front-only armor protects front hits and gives 0 protection against back hits", () => {
+  const frontPlate = {
+    rating: { slashing: 11, piercing: 8, blunt: 5 },
+    coverage: ["chest", "stomach"],
+    coverage_sides: { chest: "front", stomach: "front" },
+  };
+  const backOnly = {
+    rating: { slashing: 9, piercing: 6, blunt: 4 },
+    coverage: ["chest"],
+    direction: "back",
+  };
+  const helmet = {
+    rating: { slashing: 14, piercing: 10, blunt: 7 },
+    coverage: ["head"],
+    // Locked v1 rule: helmet always covers entire head front and back even if front is specified
+    coverage_sides: { head: "front" },
+  };
+  const undirected = {
+    rating: { slashing: 8, piercing: 6, blunt: 4 },
+    coverage: ["chest"],
+  };
+
+  assert.equal(rawArmor([frontPlate], "slashing", "chest", "front"), 11);
+  assert.equal(rawArmor([frontPlate], "slashing", "chest", "back"), 0);
+  assert.equal(effectiveArmor([frontPlate], "slashing", "chest", 0, 0, "front"), 11);
+  assert.equal(effectiveArmor([frontPlate], "slashing", "chest", 0, 0, "back"), 0);
+
+  // Unaimed (spread) hit against front-only armor gives 0 protection from the back
+  assert.equal(rawArmor([frontPlate], "slashing", null, "front"), 11);
+  assert.equal(rawArmor([frontPlate], "slashing", null, "back"), 0);
+
+  // Back-only armor protects back hits and gives 0 against front hits
+  assert.equal(rawArmor([backOnly], "slashing", "chest", "back"), 9);
+  assert.equal(rawArmor([backOnly], "slashing", "chest", "front"), 0);
+
+  // Helmet always covers head front AND back
+  assert.equal(rawArmor([helmet], "slashing", "head", "front"), 14);
+  assert.equal(rawArmor([helmet], "slashing", "head", "back"), 14);
+
+  // Undirected armor protects both front and back
+  assert.equal(rawArmor([undirected], "slashing", "chest", "front"), 8);
+  assert.equal(rawArmor([undirected], "slashing", "chest", "back"), 8);
+
+  // Full resolveAttack comparison: front hit absorbed by frontPlate, back hit gets 0 armor
+  const attacker = { weaponSkill: 60, dexterity: 40, weapon: weapons.longsword, guard: guardInfo(weapons.longsword, "wrath_guard") };
+  const defender = { dexterity: 20, defense: "parry", hasWeapon: true, armor: [frontPlate] };
+  const rolls = { attack: 80, defense: 10, disarm: 50 };
+
+  const frontRes = resolveAttack(attacker, defender, rolls, { aimedZone: "chest", damageType: "slashing", hitSide: "front" });
+  const backRes = resolveAttack(attacker, defender, rolls, { aimedZone: "chest", damageType: "slashing", hitSide: "back" });
+  assert.equal(frontRes.hit, true);
+  assert.equal(backRes.hit, true);
+  assert.equal(frontRes.hitSide, "front");
+  assert.equal(backRes.hitSide, "back");
+  assert.equal(frontRes.armor, Math.min(frontRes.rawDamage, 11));
+  assert.equal(frontRes.damage, 0);
+  assert.equal(backRes.armor, 0);
+  assert.ok(backRes.damage > frontRes.damage, "back hit against front-only armor must deal more damage");
+});

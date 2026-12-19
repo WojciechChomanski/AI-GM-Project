@@ -182,9 +182,60 @@ def maneuver_perk_reduction(m, perks=None):
 
 
 # --- Damage types and armour -------------------------------------------------
-def spec_covers(spec, zone):
+def normalize_hit_side(side="front"):
+    return "back" if str(side or "").strip().lower() == "back" else "front"
+
+
+def _side_entry_covers(entry, hit_side):
+    if entry is None or entry == "":
+        return True
+    if isinstance(entry, (list, tuple, set)):
+        norm = [str(s or "").strip().lower() for s in entry if str(s or "").strip()]
+        if not norm:
+            return False
+        return "both" in norm or hit_side in norm
+    s = str(entry).strip().lower()
+    if s == "both":
+        return True
+    if s == "none":
+        return False
+    return s == hit_side
+
+
+def _side_entry_is_none(entry):
+    if entry is None or entry == "":
+        return False
+    if isinstance(entry, (list, tuple, set)):
+        norm = [str(s or "").strip().lower() for s in entry if str(s or "").strip()]
+        return not norm or all(s == "none" for s in norm)
+    return str(entry).strip().lower() == "none"
+
+
+def spec_covers(spec, zone, hit_side="front"):
+    side = normalize_hit_side(hit_side)
     cov = spec.get("coverage")
-    return zone is None or not cov or zone in cov
+    if zone is not None and cov and zone not in cov:
+        return False
+    sides_map = spec.get("coverage_sides") if isinstance(spec.get("coverage_sides"), dict) else None
+    piece_dir = spec.get("direction") or spec.get("coverage_direction") or ""
+    # Locked v1 rule: Helmet / head coverage always covers the entire head front and back (unless explicitly 'none').
+    if zone == "head":
+        head_entry = sides_map["head"] if (sides_map and "head" in sides_map) else piece_dir
+        return not _side_entry_is_none(head_entry)
+    if zone is not None:
+        if sides_map and zone in sides_map:
+            return _side_entry_covers(sides_map[zone], side)
+        if piece_dir:
+            return _side_entry_covers(piece_dir, side)
+        return True
+    # Unaimed hit (zone is None)
+    if piece_dir:
+        return _side_entry_covers(piece_dir, side)
+    if sides_map:
+        relevant = [z for z in cov if z in sides_map] if cov else list(sides_map.keys())
+        if relevant:
+            return any((not _side_entry_is_none(sides_map[z])) if z == "head" else _side_entry_covers(sides_map[z], side) for z in relevant)
+    return True
 
 
 def armor_rating(spec, dtype):
@@ -216,11 +267,11 @@ def grip(weapon, two_handed=True):
     return w
 
 
-def effective_armor(specs, dtype, zone=None, bypass=0.0, defeat=0):
+def effective_armor(specs, dtype, zone=None, bypass=0.0, defeat=0, hit_side="front"):
     """Total armour against one hit: each covering layer = rating x (1-bypass) - armour piercing, never below 0."""
     total = 0
     for s in specs:
-        if not spec_covers(s, zone):
+        if not spec_covers(s, zone, hit_side=hit_side):
             continue
         val = armor_rating(s, dtype)
         if val <= 0:
@@ -229,8 +280,8 @@ def effective_armor(specs, dtype, zone=None, bypass=0.0, defeat=0):
     return total
 
 
-def raw_armor(specs, dtype, zone=None):
-    return sum(s.get("armor_rating", {}).get(dtype, 0) for s in specs if spec_covers(s, zone))
+def raw_armor(specs, dtype, zone=None, hit_side="front"):
+    return sum(s.get("armor_rating", {}).get(dtype, 0) for s in specs if spec_covers(s, zone, hit_side=hit_side))
 
 
 def type_damage_mod(dtype, raw_rating):
@@ -243,21 +294,21 @@ def type_damage_mod(dtype, raw_rating):
     return mod
 
 
-def pick_zone(specs, zones, dtype):
+def pick_zone(specs, zones, dtype, hit_side="front"):
     """From a zone or list of zones, the least protected one."""
     zones = as_list(zones)
     if not zones:
         return None
-    return min(zones, key=lambda z: raw_armor(specs, dtype, z))
+    return min(zones, key=lambda z: raw_armor(specs, dtype, z, hit_side=hit_side))
 
 
-def best_damage_type(weapon, specs, base_damage, zone=None, bypass=0.0, defeat=0, choices=None):
+def best_damage_type(weapon, specs, base_damage, zone=None, bypass=0.0, defeat=0, choices=None, hit_side="front"):
     """The weapon type (or forced choices) that gets the most damage through this armour."""
     w = weapon_data(weapon)
     types = as_list(choices) or w.get("damage_types") or [w.get("damage_type", "blunt")]
 
     def through(t):
-        return base_damage + type_damage_mod(t, raw_armor(specs, t, zone)) - effective_armor(specs, t, zone, bypass, defeat)
+        return base_damage + type_damage_mod(t, raw_armor(specs, t, zone, hit_side=hit_side)) - effective_armor(specs, t, zone, bypass, defeat, hit_side=hit_side)
     return max(types, key=lambda t: (through(t), -types.index(t)))
 
 

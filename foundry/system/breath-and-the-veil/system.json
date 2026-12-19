@@ -18,7 +18,8 @@
   ],
   "styles": [
     "styles/breath.css",
-    "styles/inventory.css"
+    "styles/inventory.css",
+    "styles/armory.css"
   ],
   "languages": [
     {
