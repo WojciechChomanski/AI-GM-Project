@@ -67,6 +67,8 @@
     "RulesData": "Rules data",
     "Setting": {
       "backendUrl": "Breath backend URL",
+      "ignoreActionLimit": "Ignore the two-action limit (GM testing)",
+      "ignoreActionLimitHint": "Testing only: fighters may act more than twice per round. Collapsed and surprised fighters still cannot act. Off by default.",
       "backendUrlHint": "Local Python backend (scripts/combat_engine.py). Used from the GM's browser only."
     },
     "Inventory": "Inventory",
@@ -132,7 +134,7 @@
     "Body": "Body",
     "HealthSum": "sum of the 13 zones",
     "ZonesAtZero": "Zones at 0",
-    "CollapseHint": "3 zones at 0 is collapse.",
+    "CollapseHint": "3 zones at 0 or a vital zone at 0 is collapse.",
     "VitalDown": "A vital zone is at 0:",
     "Zone": {
       "head": "Head",
@@ -150,6 +152,11 @@
       "right_lower_leg": "R Shin"
     },
     "Fight": {
+      "Collapse": {
+        "vital": "Collapsed: a vital zone (head, throat or chest) is at 0.",
+        "zones": "Collapsed: 3 or more zones are at 0.",
+        "exhaustion": "Collapsed: stamina past the limit."
+      },
       "StanceLabel": "Stance",
       "Stance": {
         "neutral": "Neutral",
@@ -198,7 +205,7 @@
         "no_target": "Target a token first (T over a token, or right-click it and use the target button).",
         "self": "You cannot attack yourself.",
         "not_in_hand": "Take this weapon in hand first.",
-        "collapsed": "Collapsed: no actions until stamina is back above the limit (basic movement only).",
+        "collapsed": "Collapsed: cannot act (3+ zones at 0, vital zone at 0, or stamina past the limit).",
         "surprised": "Surprised: no actions in the ambush round.",
         "no_actions": "No actions left this round."
       },
@@ -254,6 +261,13 @@
       "AmbushOn": "Ambush: the players' side has round 1 to itself.",
       "AmbushOff": "Ambush cleared.",
       "AmbushLate": "An ambush can only be set before or during round 1.",
+      "LimitOff": "Limit off (testing)",
+      "LimitOffBtn": "GM: ignore action limit",
+      "LimitOn": "GM: enforce action limit",
+      "LimitOffOn": "Two-action limit off for testing (collapse and surprise still apply).",
+      "LimitOffOff": "Two-action limit enforced again.",
+      "CollapsedVital": "{name} collapses: a vital zone is down. Still breathing, but can no longer act.",
+      "CollapsedZones": "{name} collapses: too many wounds. Still breathing, but can no longer act.",
       "NoCombat": "Create a combat encounter first.",
       "Critical": "{name} is critically exhausted: one final action before collapse.",
       "Collapsed": "{name} collapses from exhaustion: still breathing, but can no longer act.",

@@ -558,3 +558,163 @@ test("turn.mjs: the token markers are registered as status effects with shipped 
     assert.equal(typeof key, "string", s.name);
   }
 });
+
+
+// ---- collapse from wounds (3+ zones at 0, or a vital zone at 0) and the GM's action-limit switch -----------------
+import { zoneCollapse, collapseReason, VITAL_ZONES as RULE_VITALS } from "../breath-and-the-veil/module/turn-rules.mjs";
+import { VITAL_ZONES as CHAR_VITALS, ZONE_IDS } from "../breath-and-the-veil/module/character.mjs";
+
+function withDefeat(combat) {
+  for (const c of combat.combatants) {
+    c.defeated = false; c.isOwner = true;
+    c.update = async (p) => { Object.assign(c, p); };
+  }
+  return combat;
+}
+function withSettings(values = {}) {
+  game.settings = { get: (s, k) => values[k], set: async (s, k, v) => { values[k] = v; }, register() {} };
+  return values;
+}
+const nonVital = ZONE_IDS.filter((z) => !CHAR_VITALS.includes(z));
+const cleanChat = (m) => {
+  for (const s of m.sent) {
+    assert.deepEqual(hiddenKeys(s), []);
+    assert.ok(!HIDDEN_WORDS.test(s.content.replace(/breath-combat|BREATH(\.\w+)+/g, "")), s.content);
+  }
+};
+
+test("zoneCollapse / collapseReason: a vital zone at 0 or 3+ zones at 0 is collapse; old numeric calls still work", () => {
+  assert.deepEqual(RULE_VITALS, CHAR_VITALS);
+  assert.deepEqual(rules("combat_rules.json").zone_hp.vital_zones, CHAR_VITALS);
+  assert.equal(zoneCollapse(3), true);
+  assert.equal(zoneCollapse(2), false);
+  assert.equal(zoneCollapse(1, ["head"]), true);
+  assert.equal(zoneCollapse(1, 1), true);
+  assert.equal(zoneCollapse(["chest"]), true);
+  assert.equal(zoneCollapse(["left_arm", "right_arm"]), false);
+  assert.equal(collapseReason({ zonesAtZero: 1, vitalDown: ["throat"] }), "vital");
+  assert.equal(collapseReason({ zonesAtZero: 4 }), "zones");
+  assert.equal(collapseReason({ exhaustion: "collapsed" }), "exhaustion");
+  assert.equal(collapseReason({ zonesAtZero: 2 }), "");
+  for (const v of ["chest", "head", "throat"]) {
+    assert.equal(actionsLeft({ zonesAtZero: 1, vitalDown: [v] }), 0, v);
+    assert.equal(actionBlock({ collapsed: true, inCombat: true, left: 0, ignoreActionLimit: true }), "collapsed");
+  }
+  assert.equal(actionBlock({ inCombat: true, left: 0 }), "no_actions");
+  assert.equal(actionBlock({ inCombat: true, left: 0, ignoreActionLimit: true }), "");
+  assert.equal(actionBlock({ inCombat: true, left: 0, surprised: true, ignoreActionLimit: true }), "surprised");
+});
+
+for (const vital of ["chest", "head", "throat"]) {
+  test(`turn.mjs: ${vital} at 0 drops the fighter (no actions, collapsed marker, defeated, one chat line)`, async () => {
+    const { actionState, syncMarkers, canAct } = await import("../breath-and-the-veil/module/turn.mjs");
+    const bandit = mockActor(actors["Bandit Cutthroat"]);
+    const knight = mockActor(actors["Ser Caldran Vael"]);
+    const combat = withDefeat(mockCombat([knight, bandit]));
+    const m = mockFoundry({ combat });
+    bandit.system.resources.zones[vital].value = 0;
+    const st = actionState(bandit);
+    assert.equal(st.collapsed, true);
+    assert.equal(st.collapsedBy, "vital");
+    assert.equal(st.left, 0);
+    assert.equal(canAct(bandit), "collapsed");
+    await syncMarkers(bandit);
+    await syncMarkers(bandit);
+    assert.ok(bandit.statuses.has("breath-collapsed"));
+    assert.ok(![...bandit.statuses].some((s) => s.startsWith("breath-actions")));
+    assert.equal(combat.combatants[1].defeated, true);
+    assert.equal(combat.combatants[0].defeated, false);
+    assert.equal(bandit.flags.collapsedBy, "vital");
+    assert.equal(m.sent.length, 1);
+    assert.match(m.sent[0].content, /CollapsedVital/);
+    cleanChat(m);
+    assert.deepEqual(hiddenKeys(bandit.flags), []);
+  });
+}
+
+test("turn.mjs + combat.mjs: 3+ zones at 0 drops the fighter and blocks attack, stance and draw; healing stands it up", async () => {
+  const { attackWith, setStance, drawWeapon } = await import("../breath-and-the-veil/module/combat.mjs");
+  const { actionState, syncMarkers } = await import("../breath-and-the-veil/module/turn.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const combat = withDefeat(mockCombat([knight, bandit]));
+  const m = mockFoundry({ combat, targets: [{ actor: bandit, name: "B" }] });
+  for (const z of nonVital.slice(0, 3)) knight.system.resources.zones[z].value = 0;
+  assert.equal(actionState(knight).collapsedBy, "zones");
+  await syncMarkers(knight);
+  assert.equal(combat.combatants[0].defeated, true);
+  assert.ok(knight.statuses.has("breath-collapsed"));
+  assert.match(m.sent[0].content, /CollapsedZones/);
+  await attackWith(knight, sword(knight));
+  await setStance(knight, { stance: "offensive" });
+  const other = knight.items.find((i) => i.type === "weapon" && i.id !== sword(knight)?.id);
+  if (other) await drawWeapon(knight, other.id);
+  assert.equal(m.sent.length, 1);
+  assert.ok(m.warned.length >= 2 && m.warned.every((w) => w === "BREATH.Fight.No.collapsed"), m.warned.join());
+  knight.system.resources.zones[nonVital[0]].value = 3;   // healed: 2 zones at 0, no vital down
+  await syncMarkers(knight);
+  assert.equal(actionState(knight).collapsed, false);
+  assert.equal(combat.combatants[0].defeated, false);
+  assert.ok(!knight.statuses.has("breath-collapsed"));
+  assert.equal(knight.flags.collapsedBy, "");
+  cleanChat(m);
+});
+
+test("combat.mjs: the 3rd attack is refused unless the GM switches the limit off; collapse still refuses", async () => {
+  const { attackWith } = await import("../breath-and-the-veil/module/combat.mjs");
+  const { actionState, setIgnoreActionLimit, isActionLimitIgnored } = await import("../breath-and-the-veil/module/turn.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const combat = withDefeat(mockCombat([knight, bandit]));
+  const m = mockFoundry({ combat, rolls: Array(30).fill(50), targets: [{ actor: bandit, name: "B" }] });
+  assert.equal(isActionLimitIgnored(), false);   // no settings yet: enforced
+  const settings = withSettings({ ignoreActionLimit: false });
+  bandit.system.resources.zones.chest.value = 999; bandit.system.resources.zones.head.value = 999;
+  bandit.system.resources.zones.throat.value = 999;
+  await attackWith(knight, sword(knight));
+  await attackWith(knight, sword(knight));
+  await attackWith(knight, sword(knight));
+  assert.equal(m.sent.length, 2);
+  assert.deepEqual(m.warned, ["BREATH.Fight.No.no_actions"]);
+  await setIgnoreActionLimit(true);
+  assert.equal(settings.ignoreActionLimit, true);
+  assert.equal(actionState(knight).ignoreActionLimit, true);
+  await attackWith(knight, sword(knight));
+  await attackWith(knight, sword(knight));
+  assert.equal(m.sent.filter((s) => !/Collapsed/.test(s.content)).length, 4);
+  knight.system.resources.zones.head.value = 0;
+  const before = m.sent.length;
+  await attackWith(knight, sword(knight));
+  assert.equal(m.sent.length, before);
+  assert.equal(m.warned.at(-1), "BREATH.Fight.No.collapsed");
+  game.user.isGM = false;
+  await setIgnoreActionLimit(false);
+  assert.equal(settings.ignoreActionLimit, true);   // only a GM can switch it
+  game.user.isGM = true;
+  await setIgnoreActionLimit(false);
+  assert.equal(settings.ignoreActionLimit, false);
+  cleanChat(m);
+});
+
+test("combat.mjs: a double click cannot slip a 3rd attack past the limit while the dialog is open", async () => {
+  const { attackWith } = await import("../breath-and-the-veil/module/combat.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const combat = withDefeat(mockCombat([knight, bandit]));
+  const m = mockFoundry({ combat, rolls: Array(30).fill(50), targets: [{ actor: bandit, name: "B" }] });
+  bandit.system.resources.zones.chest.value = 999; bandit.system.resources.zones.head.value = 999;
+  bandit.system.resources.zones.throat.value = 999;
+  await attackWith(knight, sword(knight));
+  await Promise.all([attackWith(knight, sword(knight)), attackWith(knight, sword(knight))]);
+  assert.equal(m.sent.length, 2);
+});
+
+test("turn.mjs: combatantOf matches by actor uuid first; roundKey needs a started combat or a round", async () => {
+  const { combatantOf, roundKey } = await import("../breath-and-the-veil/module/turn.mjs");
+  const a = { id: "x", uuid: "Scene.s.Token.t.Actor.x", isToken: true, token: { id: "t" } };
+  const combat = { combatants: [{ actorId: "x", tokenId: "other" }, { actorId: "x", tokenId: "zz", actor: { uuid: a.uuid } }] };
+  assert.equal(combatantOf(combat, a), combat.combatants[1]);
+  assert.equal(combatantOf({ combatants: [{ tokenId: "t" }] }, a).tokenId, "t");
+  assert.equal(roundKey({ id: "c", started: false, round: 2 }), "c:2");
+  assert.equal(roundKey({ id: "c", started: false, round: 0 }), null);
+});

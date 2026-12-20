@@ -78,8 +78,10 @@
           <b>{{zonesAtZero}}</b>
           <span class="of">/ {{collapseAt}}</span>
           <small>{{localize "BREATH.CollapseHint"}}</small>
+          {{#if collapsed}}<span class="notice collapsed-flag">{{localize "BREATH.Fight.Exhaustion.collapsed"}}</span>{{/if}}
         </div>
       </div>
+      {{#if collapseNotice}}<p class="notice collapsed-flag">{{collapseNotice}}</p>{{/if}}
       {{#if vitalDown.length}}
       <p class="notice">{{localize "BREATH.VitalDown"}} {{#each vitalDown}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>
       {{/if}}
@@ -146,11 +148,15 @@
       <b>{{fight.actions.left}} / {{fight.actions.max}}</b>
       {{else}}<span class="muted">{{localize "BREATH.Turn.OutOfCombat"}}</span>{{/if}}
       {{#if fight.surprised}}<span class="notice">{{localize "BREATH.Turn.Surprised"}}</span>{{/if}}
-      {{#if fight.exhaustion}}<span class="notice">{{fight.exhaustion}}</span>{{/if}}
+      {{#if fight.exhaustion}}<span class="notice{{#if fight.collapsed}} collapsed-flag{{/if}}">{{fight.exhaustion}}</span>{{/if}}
+      {{#if fight.collapseNotice}}<span class="notice">{{fight.collapseNotice}}</span>{{/if}}
+      {{#if fight.limitOff}}<span class="notice limit-off">{{localize "BREATH.Turn.LimitOff"}}</span>{{/if}}
       <em>{{localize "BREATH.Turn.Limit"}} {{fight.staminaLimit}}</em>
       {{#if fight.isGM}}
       {{#if fight.ambush}}<a class="stance-btn active" data-action="ambush" data-on="0">{{localize "BREATH.Turn.AmbushClear"}}</a>
       {{else}}<a class="stance-btn" data-action="ambush" data-on="1" title="{{localize 'BREATH.Turn.AmbushHint'}}">{{localize "BREATH.Turn.Ambush"}}</a>{{/if}}
+      {{#if fight.limitOff}}<a class="stance-btn active" data-action="ignoreActionLimit" data-on="0">{{localize "BREATH.Turn.LimitOn"}}</a>
+      {{else}}<a class="stance-btn" data-action="ignoreActionLimit" data-on="1" title="{{localize 'BREATH.Setting.ignoreActionLimitHint'}}">{{localize "BREATH.Turn.LimitOffBtn"}}</a>{{/if}}
       {{/if}}
     </div>
     <div class="fight-row">
@@ -192,9 +198,9 @@
         <a data-action="openItem">{{name}}</a>
         <em>{{damage}} · {{types}}{{#if ap}} · {{localize "BREATH.Fight.AP"}}{{/if}} · {{localize "BREATH.Stamina"}} {{stamina}}</em>
         {{#if inHand}}
-        <a class="roll attack" data-action="attack" title="{{localize 'BREATH.Fight.AttackHint'}}"><i class="fa-solid fa-khanda"></i> {{localize "BREATH.Fight.Attack"}}</a>
+        <a class="roll attack{{#unless ../fight.canAttack}} blocked{{/unless}}" data-action="attack" {{#if ../fight.actionBlocked}}data-blocked="{{../fight.actionBlocked}}"{{/if}} title="{{localize 'BREATH.Fight.AttackHint'}}"><i class="fa-solid fa-khanda"></i> {{localize "BREATH.Fight.Attack"}}</a>
         {{else}}
-        <a class="draw" data-action="drawWeapon">{{localize "BREATH.Fight.Draw"}}</a>
+        <a class="draw{{#unless ../fight.canAttack}} blocked{{/unless}}" data-action="drawWeapon">{{localize "BREATH.Fight.Draw"}}</a>
         {{/if}}
       </li>
       {{else}}<li class="hint">{{localize "BREATH.Fight.NoWeapon"}}</li>

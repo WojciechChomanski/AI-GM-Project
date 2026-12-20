@@ -15,7 +15,8 @@
 //                 "critically exhausted! One final action before collapse!"; the next action after that collapses
 //                 the character ("collapses from exhaustion and can no longer act"). Going back above the limit
 //                 (rest, GM) clears it. Collapsed = still breathing, no actions; basic movement is left to the GM.
-//   zone collapse rules/combat_rules.json zone_hp.collapse.zones_at_zero = 3 also means collapsed (no actions).
+//   zone collapse rules/combat_rules.json zone_hp.collapse.zones_at_zero = 3, or any vital zone (head / throat /
+//                 chest) at 0 HP, also means collapsed (no actions; the combatant is marked defeated).
 //   maneuvers     full access for classes tagged martial / melee / brute / tank / striker in rules/class_tags.json
 //                 or the class file's role_tags, unless also caster / veil_bound. Everyone else starts without.
 //                 Ogres (race Ogre, or any Ogre_* class) never get the common maneuvers, whatever their tags say
@@ -77,23 +78,42 @@ export function nextExhaustion(previous, { value, max, acted = false }) {
   return "critical";
 }
 
-export function zoneCollapse(zonesAtZero) {
-  return asInt(zonesAtZero) >= TURN_RULES.zones_at_zero_collapse;
+// character.mjs VITAL_ZONES / rules/combat_rules.json: a vital zone at 0 HP drops the fighter on its own.
+export const VITAL_ZONES = ["head", "throat", "chest"];
+
+const vitalCount = (v) => (Array.isArray(v) ? v.length : asInt(v));
+const zeroCount = (z) => (Array.isArray(z) ? z.length : asInt(z));
+
+/** Collapsed by wounds: 3+ zones at 0 HP, or any vital zone (head / throat / chest) at 0 HP.
+ *  zonesAtZero may be a count or a list of zone ids; vitalDown a list of vital zone ids at 0, or a count. */
+export function zoneCollapse(zonesAtZero, vitalDown = []) {
+  const vital = vitalCount(vitalDown) > 0
+    || (Array.isArray(zonesAtZero) && zonesAtZero.some((z) => VITAL_ZONES.includes(z)));
+  return vital || zeroCount(zonesAtZero) >= TURN_RULES.zones_at_zero_collapse;
+}
+
+/** Why the fighter is down: "vital", "zones", "exhaustion" or "". */
+export function collapseReason({ exhaustion = "", zonesAtZero = 0, vitalDown = [] } = {}) {
+  if (vitalCount(vitalDown) > 0) return "vital";
+  if (zeroCount(zonesAtZero) >= TURN_RULES.zones_at_zero_collapse) return "zones";
+  if (exhaustion === "collapsed") return "exhaustion";
+  return "";
 }
 
 /** Actions left this round. */
-export function actionsLeft({ used = 0, exhaustion = "", zonesAtZero = 0, surprised = false } = {}) {
-  if (surprised || exhaustion === "collapsed" || zoneCollapse(zonesAtZero)) return 0;
+export function actionsLeft({ used = 0, exhaustion = "", zonesAtZero = 0, vitalDown = [], surprised = false } = {}) {
+  if (surprised || exhaustion === "collapsed" || zoneCollapse(zonesAtZero, vitalDown)) return 0;
   const left = Math.max(0, TURN_RULES.actions_per_round - asInt(used));
   return exhaustion === "critical" ? Math.min(1, left) : left;
 }
 
-/** Why an action is refused, or "" when it may go ahead. */
+/** Why an action is refused, or "" when it may go ahead. A collapsed or surprised fighter is always refused;
+ *  the two-action limit can be switched off by the GM for testing (state.ignoreActionLimit). */
 export function actionBlock(state) {
   if (!state) return "";
   if (state.collapsed) return "collapsed";
   if (state.surprised) return "surprised";
-  if (state.inCombat && state.left <= 0) return "no_actions";
+  if (state.inCombat && !state.ignoreActionLimit && state.left <= 0) return "no_actions";
   return "";
 }
 

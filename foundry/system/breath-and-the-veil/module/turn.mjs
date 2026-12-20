@@ -3,7 +3,7 @@
 // Nothing here reads or writes a hidden stat.
 import {
   TURN_RULES, MARKERS, markersFor, actionsLeft, actionBlock, exhaustionNow, nextExhaustion, isSurprised,
-  initiativeFormula, maneuverAccess, staminaLimit,
+  initiativeFormula, maneuverAccess, staminaLimit, zoneCollapse, collapseReason, VITAL_ZONES,
 } from "./turn-rules.mjs";
 import { zonesAtZero } from "./character.mjs";
 import { currentGuard } from "./combat.mjs";
@@ -16,11 +16,43 @@ const L = (key, data) => (data ? game.i18n.format(`BREATH.Turn.${key}`, data) : 
 // --- who is in the fight ------------------------------------------------------------------------------------------
 export function combatantOf(combat, actor) {
   if (!combat || !actor) return null;
-  return combat.combatants.find((c) => (actor.isToken ? c.tokenId === actor.token?.id : c.actorId === actor.id)) || null;
+  const list = [...(combat.combatants || [])];
+  if (actor.uuid) {
+    const byUuid = list.find((c) => c.actor?.uuid && c.actor.uuid === actor.uuid);
+    if (byUuid) return byUuid;
+  }
+  return list.find((c) => (actor.isToken ? c.tokenId === actor.token?.id : c.actorId === actor.id)) || null;
 }
 
 export function roundKey(combat) {
-  return combat?.started ? `${combat.id}:${combat.round}` : null;
+  return combat && (combat.started || Number(combat.round) > 0) ? `${combat.id}:${combat.round}` : null;
+}
+
+// --- GM testing switch: ignore the two-action limit (collapse and surprise still stop a fighter) ---------------------
+export function isActionLimitIgnored() {
+  try { return !!globalThis.game?.settings?.get?.(ID, "ignoreActionLimit"); } catch (_) { return false; }
+}
+
+function rerenderSheets() {
+  for (const a of globalThis.game?.actors || []) if (a.sheet?.rendered) a.sheet.render();
+  for (const c of globalThis.game?.combat?.combatants || []) if (c.actor?.sheet?.rendered) c.actor.sheet.render();
+}
+
+export function registerActionLimitSetting() {
+  if (!globalThis.game?.settings?.register) return;
+  game.settings.register(ID, "ignoreActionLimit", {
+    name: "BREATH.Setting.ignoreActionLimit", hint: "BREATH.Setting.ignoreActionLimitHint",
+    scope: "world", config: true, restricted: true, type: Boolean, default: false,
+    onChange: () => rerenderSheets(),
+  });
+}
+
+/** GM only: switch the two-action limit off (true) or back on (false) for testing. Default: on (enforced). */
+export async function setIgnoreActionLimit(on = true) {
+  if (!game?.user?.isGM) return;
+  await game.settings.set(ID, "ignoreActionLimit", !!on);
+  ui.notifications?.info(L(on ? "LimitOffOn" : "LimitOffOff"));
+  rerenderSheets();
 }
 
 /** The players' side: an actor a player owns, or a friendly token (Ser Caldran's prototype token is friendly). */
@@ -49,15 +81,19 @@ export function actionState(actor) {
   const f = actor?.getFlag?.(ID, "actions") || {};
   const used = inCombat && f.key === key ? asInt(f.used) : 0;
   const exhaustion = exhaustionOf(actor);
-  const zero = zonesAtZero(actor?.system?.resources?.zones || {}).length;
+  const zeroIds = zonesAtZero(actor?.system?.resources?.zones || {});
+  const zero = zeroIds.length;
+  const vitalDown = zeroIds.filter((id) => VITAL_ZONES.includes(id));
   const surprised = inCombat && isSurprised({ round: combat.round, ambush: combat.getFlag?.(ID, "ambush") || "",
     playerSide: playerSide(actor) });
-  const left = actionsLeft({ used, exhaustion, zonesAtZero: zero, surprised });
-  const collapsed = exhaustion === "collapsed" || zero >= TURN_RULES.zones_at_zero_collapse;
+  const left = actionsLeft({ used, exhaustion, zonesAtZero: zero, vitalDown, surprised });
+  const zoneCollapsed = zoneCollapse(zero, vitalDown);
+  const collapsed = exhaustion === "collapsed" || zoneCollapsed;
+  const collapsedBy = collapseReason({ exhaustion, zonesAtZero: zero, vitalDown });
   const sta = actor?.system?.resources?.stamina || {};
   return { inCombat, key, used, max: TURN_RULES.actions_per_round, left: inCombat ? left : (collapsed ? 0 : left),
-    exhaustion, collapsed, zoneCollapse: zero >= TURN_RULES.zones_at_zero_collapse, surprised,
-    staminaLimit: Math.ceil(staminaLimit(sta.max)) };
+    exhaustion, collapsed, collapsedBy, zoneCollapse: zoneCollapsed, zonesAtZero: zero, vitalDown, surprised,
+    ignoreActionLimit: isActionLimitIgnored(), staminaLimit: Math.ceil(staminaLimit(sta.max)) };
 }
 
 export function canAct(actor) {
@@ -102,14 +138,34 @@ export function registerStatusEffects(config) {
   return list;
 }
 
-/** Put the right markers on the actor's tokens (actions left, exhausted, collapsed, surprised). */
+/** Put the right markers on the actor's tokens (actions left, exhausted, collapsed, surprised), and drop a collapsed
+ *  fighter: its combatant is marked defeated (and stood up again once it is no longer collapsed). A collapse from
+ *  wounds (3+ zones at 0, or a vital zone at 0) is told to the table once; exhaustion tells its own. */
 export async function syncMarkers(actor) {
   if (!actor?.isOwner || typeof actor.toggleStatusEffect !== "function") return;
-  const want = markersFor(actionState(actor));
+  const st = actionState(actor);
+  const want = markersFor(st);
   const has = actor.statuses || new Set();
   for (const id of MARKERS) {
     const on = want.has(id);
     if (on !== has.has(id)) await actor.toggleStatusEffect(id, { active: on });
+  }
+  const c = combatantOf(game.combat, actor);
+  if (c && typeof c.update === "function" && (c.isOwner ?? actor.isOwner)) {
+    if (st.collapsed && !c.defeated) await c.update({ defeated: true });
+    else if (!st.collapsed && c.defeated) await c.update({ defeated: false });
+  }
+  const wound = st.collapsedBy === "vital" || st.collapsedBy === "zones" ? st.collapsedBy : "";
+  const prev = actor.getFlag?.(ID, "collapsedBy") || "";
+  if (wound && wound !== prev) {
+    await actor.setFlag(ID, "collapsedBy", wound);
+    if (!prev && typeof ChatMessage !== "undefined") {
+      await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }),
+        content: `<div class="breath-combat turn"><p class="line">${L(wound === "vital" ? "CollapsedVital" : "CollapsedZones",
+          { name: actor.name })}</p></div>` });
+    }
+  } else if (!wound && prev) {
+    await actor.setFlag(ID, "collapsedBy", "");
   }
 }
 
@@ -176,7 +232,17 @@ export function registerTurns() {
     if (cls.Combatant) CONFIG.Combatant.documentClass = cls.Combatant;
     CONFIG.Combat.initiative = { formula: `1d${TURN_RULES.initiative_die}`, decimals: 0 };
     registerStatusEffects(CONFIG);
-    game.breath = Object.assign(game.breath || {}, { setAmbush, startRound, actionState, maneuverAccess });
+    registerActionLimitSetting();
+    game.breath = Object.assign(game.breath || {}, { setAmbush, setIgnoreActionLimit, isActionLimitIgnored, startRound,
+      actionState, maneuverAccess, syncMarkers });
+  });
+  // a zone or stamina edited on the sheet (a GM sets a zone to 0, or heals it): drop or stand the fighter at once
+  Hooks.on("updateActor", (actor, changed) => {
+    const res = changed?.system?.resources;
+    if (!res || !(res.zones || res.stamina) || !actor?.isOwner) return;
+    const gm = game.users?.activeGM;
+    if (gm ? !gm.isSelf : false) return;   // one client acts: the active GM (or the owner when no GM is connected)
+    syncMarkers(actor);
   });
   Hooks.on("updateCombat", (combat, changed) => {
     if (("round" in changed) && combat.started) startRound(combat);

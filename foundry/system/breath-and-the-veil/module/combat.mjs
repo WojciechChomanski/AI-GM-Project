@@ -7,9 +7,10 @@ import {
   usesTwoHandGuards, stanceChange, defenseUsed, resolveAttack, damageToZones, combatChatHtml, aimedPenalty,
   painState, weaponManeuvers, maneuverValid,
 } from "./combat-rules.mjs";
-import { maneuverAccess } from "./turn-rules.mjs";
+import { maneuverAccess, actionBlock } from "./turn-rules.mjs";
 import {
   combatantOf, actionState, canAct, spendAction, updateExhaustion, syncMarkers, conditionsOf, setAmbush,
+  setIgnoreActionLimit,
 } from "./turn.mjs";
 import { isShield, locationOf } from "./inventory.mjs";
 import { ZONE_IDS } from "./character.mjs";
@@ -230,6 +231,8 @@ function chatLabels() {
     note: Object.fromEntries(NOTE_IDS.map((k) => [k, L(`Note.${k}`)])) };
 }
 
+const attacking = new WeakSet();   // an attack dialog is open for this actor: a double click cannot open a second
+
 export async function attackWith(actor, weapon) {
   if (!actor?.isOwner || weapon?.type !== "weapon") return null;
   if (weaponInHand(actor)?.id !== weapon.id) return void ui.notifications?.warn(L("No.not_in_hand"));
@@ -240,8 +243,13 @@ export async function attackWith(actor, weapon) {
   const tgt = targetActor();
   if (!tgt) return void ui.notifications?.warn(L("No.no_target"));
   if (tgt.actor === actor) return void ui.notifications?.warn(L("No.self"));
-  const form = await askAttack(actor, weapon);
+  if (attacking.has(actor)) return null;
+  attacking.add(actor);
+  let form;
+  try { form = await askAttack(actor, weapon); } finally { attacking.delete(actor); }
   if (!form) return null;
+  const after = canAct(actor);   // checked again: the round may have run out while the dialog was open
+  if (after) return void warnBlocked(after);
 
   const foe = tgt.actor;
   const foeWeapon = weaponInHand(foe);
@@ -319,7 +327,7 @@ export function registerCombatChat() {
   Hooks.on("renderChatMessageHTML", bind);
 }
 
-export { setAmbush };
+export { setAmbush, setIgnoreActionLimit };
 
 // --- for the sheet ---------------------------------------------------------------------------------------------
 export function combatContext(actor) {
@@ -358,6 +366,11 @@ export function combatContext(actor) {
     actions: { inCombat: acts.inCombat, left: acts.left, max: acts.max,
       pips: Array.from({ length: acts.max }, (_, i) => ({ on: i < acts.left })) },
     exhaustion: acts.collapsed ? L("Exhaustion.collapsed") : (acts.exhaustion === "critical" ? L("Exhaustion.critical") : ""),
+    collapsed: acts.collapsed,
+    collapseNotice: acts.collapsedBy ? L(`Collapse.${acts.collapsedBy}`) : "",
+    actionBlocked: actionBlock(acts),
+    canAttack: !actionBlock(acts),
+    limitOff: !!acts.ignoreActionLimit,
     surprised: acts.surprised,
     staminaLimit: acts.staminaLimit,
     pain: pain.pain, armCrippled: pain.armCrippled, legCrippled: pain.legCrippled,

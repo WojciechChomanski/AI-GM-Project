@@ -7,7 +7,7 @@ import {
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
-import { combatContext, setStance, drawWeapon, attackWith, setAmbush } from "./combat.mjs";
+import { combatContext, setStance, drawWeapon, attackWith, setAmbush, setIgnoreActionLimit } from "./combat.mjs";
 import { openArmory } from "./armory.mjs";
 
 const ITEM_GROUPS = ["weapon", "armor", "class", "race", "gender", "talent", "advantage", "flaw", "skill"];
@@ -114,6 +114,7 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       drawWeapon: BreathActorSheet.#drawWeapon,
       attack: BreathActorSheet.#attack,
       ambush: BreathActorSheet.#ambush,
+      ignoreActionLimit: BreathActorSheet.#ignoreActionLimit,
       openArmory: BreathActorSheet.#openArmory,
     },
   };
@@ -156,7 +157,7 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     const zero = zonesAtZero(zones);
     ctx.zonesAtZero = zero.length;
     ctx.collapseAt = COLLAPSE_ZONES_AT_ZERO;
-    ctx.vitalDown = zero.filter((id) => VITAL_ZONES.includes(id));
+    ctx.vitalDown = zero.filter((id) => VITAL_ZONES.includes(id)).map((id) => game.i18n.localize(`BREATH.Zone.${id}`));
     ctx.zoneBoxes = ZONE_LAYOUT.map((box) => {
       const z = zones[box.id] || { value: 0, max: 0 };
       const pct = z.max ? Math.max(0, Math.min(100, (100 * z.value) / z.max)) : 0;
@@ -183,6 +184,8 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ctx.portrait = typeof art === "string" ? art : await resolveArt(art.preferred, actor.img || art.fallback);
     ctx.lockNotice = computed.ok ? "" : computed.reasons.join(" ");
     ctx.fight = combatContext(actor);
+    ctx.collapsed = !!ctx.fight.collapsed;
+    ctx.collapseNotice = ctx.fight.collapseNotice;
     return ctx;
   }
 
@@ -216,6 +219,9 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
   static async #ambush(event, target) {
     if (game.user?.isGM) await setAmbush(target.dataset.on === "1");
+  }
+  static async #ignoreActionLimit(event, target) {
+    if (game.user?.isGM) await setIgnoreActionLimit(target.dataset.on === "1");
   }
   static async #deleteItem(event, target) {
     await this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.delete();

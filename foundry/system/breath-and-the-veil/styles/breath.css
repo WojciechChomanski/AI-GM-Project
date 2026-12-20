@@ -407,3 +407,8 @@
 .breath.sheet .maneuver-list li.muted { opacity: 0.55; }
 .breath-combat .line.maneuver b { color: #5a3d22; }
 .breath-combat .line.effects { font-style: italic; }
+
+/* collapse and the action limit */
+.breath.sheet .collapsed-flag { color: #8a1c10; font-weight: bold; text-transform: uppercase; }
+.breath.sheet .limit-off { color: #8a5a00; }
+.breath.sheet .weapons a.blocked { opacity: 0.45; }
