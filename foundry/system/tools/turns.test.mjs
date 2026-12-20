@@ -718,3 +718,61 @@ test("turn.mjs: combatantOf matches by actor uuid first; roundKey needs a starte
   assert.equal(roundKey({ id: "c", started: false, round: 2 }), "c:2");
   assert.equal(roundKey({ id: "c", started: false, round: 0 }), null);
 });
+
+
+// ---- v0.5.2: one collapse message under concurrent syncs; a collapsed target is not attacked and makes no defence ----
+test("turn.mjs: concurrent syncMarkers (updateActor hook + applyHit) post exactly one collapse message", async () => {
+  const { syncMarkers } = await import("../breath-and-the-veil/module/turn.mjs");
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const combat = withDefeat(mockCombat([knight, bandit]));
+  const m = mockFoundry({ combat });
+  const slow = bandit.setFlag;
+  bandit.setFlag = async function (s, k, v) { await new Promise((r) => setTimeout(r, 5)); return slow.call(this, s, k, v); };
+  bandit.system.resources.zones.head.value = 0;
+  await Promise.all([syncMarkers(bandit), syncMarkers(bandit), syncMarkers(bandit)]);
+  assert.equal(m.sent.length, 1);
+  assert.match(m.sent[0].content, /CollapsedVital/);
+  assert.equal(bandit.flags.collapsedBy, "vital");
+  cleanChat(m);
+});
+
+test("combat.mjs: attacking an already collapsed target is refused: no action, no stamina, no chat", async () => {
+  const { attackWith } = await import("../breath-and-the-veil/module/combat.mjs");
+  const { actionState } = await import("../breath-and-the-veil/module/turn.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const combat = withDefeat(mockCombat([knight, bandit]));
+  const m = mockFoundry({ combat, rolls: Array(10).fill(50), targets: [{ actor: bandit, name: "B" }] });
+  bandit.system.resources.zones.head.value = 0;
+  const left = actionState(knight).left;
+  const sta = knight.system.resources.stamina.value;
+  const res = await attackWith(knight, sword(knight));
+  assert.equal(res, undefined);
+  assert.equal(m.warned.at(-1), "BREATH.Fight.No.target_collapsed");
+  assert.equal(actionState(knight).left, left);
+  assert.equal(knight.system.resources.stamina.value, sta);
+  assert.equal(m.sent.length, 0);
+});
+
+test("resolveAttack: a collapsed defender makes no active defence; the card says so with no hidden stats", () => {
+  const w = weapons.longsword;
+  const r = resolveAttack({ weaponSkill: 40, dexterity: 40, weapon: w, guard: guardInfo(w, "neutral") },
+    { dexterity: 90, defense: "block", shieldEquipped: true, blockMultiplier: 2, hasWeapon: true, armor: padded,
+      collapsed: true, conditions: [{ type: "counter_defense", value: 10 }] },
+    { attack: 1, defense: 100 });
+  assert.equal(r.defense, "none");
+  assert.equal(r.defenseRoll, 0);
+  assert.equal(r.defenseTotal, 0);
+  assert.equal(r.defenderStamina, 0);
+  assert.equal(r.blockMultiplier, 1);
+  assert.equal(r.counterDefense, 0);
+  assert.equal(r.parryCrippled, false);
+  assert.equal(r.hit, true);
+  const html = combatChatHtml(r, { attacker: "K", defender: "B", weapon: "Longsword", attackerGuard: "n", defenderGuard: "n" },
+    { attack: "Attack", hit: "Hit", damage: "Damage", armor: "Armor", ap: "AP", none: "Defence: none (collapsed)",
+      block: "Block", parry: "Parry", dodge: "Dodge" });
+  assert.match(html, /Defence: none \(collapsed\)/);
+  assert.ok(!/Block|Parry|Dodge/.test(html), html);
+  assert.ok(!HIDDEN_WORDS.test(html), html);
+});

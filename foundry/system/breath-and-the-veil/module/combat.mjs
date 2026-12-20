@@ -226,7 +226,7 @@ function chatLabels() {
     hitSide: L("HitSide"), front: L("Front"), back: L("Back"),
     slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt"), maneuver: L("Maneuver"), pain: L("Pain"),
     armHurt: L("ArmHurt"), legHurt: L("LegHurt"), unbalanced: L("Unbalanced"), counter: L("Counter"),
-    parryCrippled: L("ParryCrippled"),
+    parryCrippled: L("ParryCrippled"), none: L("NoDefense"),
     fx: Object.fromEntries(FX_IDS.map((k) => [k, L(`Fx.${k}`)])),
     note: Object.fromEntries(NOTE_IDS.map((k) => [k, L(`Note.${k}`)])) };
 }
@@ -243,6 +243,7 @@ export async function attackWith(actor, weapon) {
   const tgt = targetActor();
   if (!tgt) return void ui.notifications?.warn(L("No.no_target"));
   if (tgt.actor === actor) return void ui.notifications?.warn(L("No.self"));
+  if (actionState(tgt.actor).collapsed) return void ui.notifications?.warn(L("No.target_collapsed"));
   if (attacking.has(actor)) return null;
   attacking.add(actor);
   let form;
@@ -250,6 +251,7 @@ export async function attackWith(actor, weapon) {
   if (!form) return null;
   const after = canAct(actor);   // checked again: the round may have run out while the dialog was open
   if (after) return void warnBlocked(after);
+  if (actionState(tgt.actor).collapsed) return void ui.notifications?.warn(L("No.target_collapsed"));
 
   const foe = tgt.actor;
   const foeWeapon = weaponInHand(foe);
@@ -271,7 +273,8 @@ export async function attackWith(actor, weapon) {
     { dexterity: foe.system.attributes.dexterity?.value, guard: dGuard, defense: foe.system.combat?.defense,
       shieldEquipped: !!foeShield, blockMultiplier: foeShield?.system?.rules?.block_multiplier,
       hasWeapon: !!foeWeapon, armor: wornArmor(foe), conditions: conditionsOf(foe),
-      disarmed: !!foe.getFlag(ID, "disarmed"), pain: dPain.pain, armCrippled: dPain.armCrippled },
+      disarmed: !!foe.getFlag(ID, "disarmed"), pain: dPain.pain, armCrippled: dPain.armCrippled,
+      collapsed: actionState(foe).collapsed },
     { attack: rA.total, defense: rD.total, disarm: rX.total },
     { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier,
       hitSide: form.hitSide || "front",

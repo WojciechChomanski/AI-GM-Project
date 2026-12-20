@@ -207,8 +207,10 @@
         "not_in_hand": "Take this weapon in hand first.",
         "collapsed": "Collapsed: cannot act (3+ zones at 0, vital zone at 0, or stamina past the limit).",
         "surprised": "Surprised: no actions in the ambush round.",
-        "no_actions": "No actions left this round."
+        "no_actions": "No actions left this round.",
+        "target_collapsed": "That opponent is already collapsed and out of the fight."
       },
+      "NoDefense": "Defence: none (collapsed)",
       "Pain": "Pain",
       "ArmCrippled": "Crippled arm: no two-handed grip, parry −20%",
       "LegCrippled": "Crippled leg: −50% mobility, no charge (GM)",

@@ -449,6 +449,12 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
     parryCrippled, disarmRoll: null, defenderDisarmed: false, effects: [],
     attackerConditions: aConds, defenderConditions: dConds,
   };
+  if (defender.collapsed) {   // a collapsed fighter makes no active defence: an undefended blow
+    Object.assign(out, { hit: true, defense: "none", defenseRoll: 0, defenseTotal: 0, defenderStamina: 0,
+      blockMultiplier: 1, counterDefense: 0, parryCrippled: false, unbalanced: 0, legPenalty: 0, defenderPain: 0,
+      shieldStripped: false, defenderCollapsed: true,
+      defenderConditions: (defender.conditions || []).map((c) => ({ ...c })) });
+  }
   if (!out.hit) return out;
 
   let zone = aimedZone || null;
@@ -531,7 +537,8 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
     lines.push(`<p class="line maneuver muted">${e(L.note[r.maneuverNote])}</p>`);
   }
   lines.push(`<p class="line">${e(L.attack)}: ${r.attackRoll} \u2192 <b>${r.attackTotal}</b>${minus(L.pain || "pain", r.attackerPain)}${minus(L.armHurt || "arm", r.armPenalty)}</p>`);
-  lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
+  if (r.defense === "none" || r.defenderCollapsed) lines.push(`<p class="line">${e(L.none || "Defence: none (collapsed)")}</p>`);
+  else lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
   if (r.hit) {
     const where = !r.aimedZone && r.zone ? ` &middot; ${e(zl(r.zone))}` : "";
     lines.push(`<p class="outcome hit">${e(L.hit)}: <b>${r.damage}</b> ${e(L.damage)} (${e(L[r.damageType] || r.damageType)}; ${r.rawDamage} \u2212 ${e(L.armor)} ${r.armor}${r.armorPiercing ? `, ${e(L.ap)} ${r.armorPiercing}` : ""})${where}</p>`);

@@ -141,8 +141,18 @@ export function registerStatusEffects(config) {
 /** Put the right markers on the actor's tokens (actions left, exhausted, collapsed, surprised), and drop a collapsed
  *  fighter: its combatant is marked defeated (and stood up again once it is no longer collapsed). A collapse from
  *  wounds (3+ zones at 0, or a vital zone at 0) is told to the table once; exhaustion tells its own. */
-export async function syncMarkers(actor) {
-  if (!actor?.isOwner || typeof actor.toggleStatusEffect !== "function") return;
+const syncQueue = new Map();   // per actor: syncs run one after another, so a collapse is told once
+
+export function syncMarkers(actor) {
+  if (!actor?.isOwner || typeof actor.toggleStatusEffect !== "function") return Promise.resolve();
+  const key = actor.uuid || actor.id || actor;
+  const run = (syncQueue.get(key) || Promise.resolve()).catch(() => {}).then(() => syncMarkersNow(actor));
+  syncQueue.set(key, run);
+  run.finally(() => { if (syncQueue.get(key) === run) syncQueue.delete(key); }).catch(() => {});
+  return run;
+}
+
+async function syncMarkersNow(actor) {
   const st = actionState(actor);
   const want = markersFor(st);
   const has = actor.statuses || new Set();
