@@ -178,6 +178,9 @@
       "Modifier": "Situational modifier (+/-)",
       "Hit": "Hit",
       "Miss": "Miss",
+      "HitSide": "Hit side",
+      "Front": "Front",
+      "Back": "Back",
       "Damage": "damage",
       "Armor": "armour",
       "slashing": "slashing",
@@ -262,6 +265,21 @@
         "collapsed": "Collapsed",
         "surprised": "Surprised"
       }
+    },
+    "Armory": {
+      "OpenButton": "Armory",
+      "OpenHint": "Open the read-only Armory preview window for this character",
+      "WindowTitle": "The Breath & the Veil — Armory",
+      "SettingSavedSets": "Armory Saved Preview Sets",
+      "NavArmory": "Armory",
+      "NavCompare": "Compare",
+      "NavSaved": "Saved sets",
+      "NavRules": "Rules",
+      "TabCharacter": "Character",
+      "TabProtection": "Protection",
+      "TabCondition": "Condition",
+      "SaveSet": "Save set",
+      "CompareSets": "Compare sets"
     }
   }
 }

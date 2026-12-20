@@ -104,11 +104,11 @@ def resolve_armor_spec(armors_dict, tier: str, race: str | None = None):
 
 def equip_armor(combatant, armors):
     for tier in combatant.armor:
-        spec = resolve_armor_spec(armors, tier, combatant.race)
+        spec = dict(tier) if isinstance(tier, dict) else resolve_armor_spec(armors, tier, combatant.race)
         if spec:
             combatant.armor_specs.append(spec)
-            combatant.armor_weight += spec['weight']
-            combatant.stamina -= spec['stamina_penalty']
+            combatant.armor_weight += spec.get('weight', 0)
+            combatant.stamina -= spec.get('stamina_penalty', 0)
 
 def apply_armor_absorption(base_damage: int, damage_type: str, defender) -> tuple[int, int]:
     absorbed = 0
@@ -149,7 +149,7 @@ def _consume(conds, ctype):
 
 
 class CombatEngine:
-    def attack_roll(self, attacker_data: dict, defender_data: dict, weapon_damage: int | None = None, rng=random):
+    def attack_roll(self, attacker_data: dict, defender_data: dict, weapon_damage: int | None = None, rng=random, hit_side: str | None = None):
         """One attack. Optional inputs (all stateless; the caller stores what comes back):
         attacker_data: stance (guard id or offensive/defensive/neutral), previous_stance, maneuver (name),
           trigger (always/after_parry/after_block/after_dodge), aimed_zone, damage_type, use_trick,
@@ -165,6 +165,7 @@ class CombatEngine:
             armors = {}
         equip_armor(attacker, armors)
         equip_armor(defender, armors)
+        side = CT.normalize_hit_side(hit_side if hit_side is not None else attacker_data.get("hit_side", "front"))
 
         # Ranged/thrown use Ballistic Skill; mastery adds capped to-hit/damage (scripts/progression.py).
         weapon_ref = CT.weapon_data(attacker.weapon) if attacker.weapon else {}
@@ -267,7 +268,7 @@ class CombatEngine:
         if aimed_zone:
             relief = fx.get("aim_relief", 0) + (perks["maneuver_aim_relief"].get(maneuver["name"], 0) if maneuver else 0)
             for ar in perks["aim_relief"]:
-                armoured = CT.raw_armor(defender.armor_specs, "slashing", aimed_zone) > 0
+                armoured = CT.raw_armor(defender.armor_specs, "slashing", aimed_zone, hit_side=side) > 0
                 if aimed_zone in ar["zones"] and (armoured or not ar.get("armoured_only")):
                     relief += ar["value"]
             aim_pen = aimed_penalty(aimed_zone) - min(progression.PCAPS["aim_relief"], relief)
@@ -302,23 +303,23 @@ class CombatEngine:
         if atk >= def_score:
             hit_type = fx.get("damage_type")
             if not zone and fx.get("target_zone"):
-                zone = CT.pick_zone(defender.armor_specs, fx["target_zone"], hit_type or "slashing")
+                zone = CT.pick_zone(defender.armor_specs, fx["target_zone"], hit_type or "slashing", hit_side=side)
             bypass = fx.get("armor_bypass", 0)
             req = attacker_data.get("damage_type")
             choices = [hit_type] if hit_type else ([req] if req in weapon_ref.get("damage_types", []) else None)
-            dtype = CT.best_damage_type(weapon_ref, defender.armor_specs, weapon_damage, zone, bypass, defeat, choices)
-            raw = CT.raw_armor(defender.armor_specs, dtype, zone)
+            dtype = CT.best_damage_type(weapon_ref, defender.armor_specs, weapon_damage, zone, bypass, defeat, choices, hit_side=side)
+            raw = CT.raw_armor(defender.armor_specs, dtype, zone, hit_side=side)
             dmg = weapon_damage + CT.type_damage_mod(dtype, raw) + fx.get("damage_bonus", 0)
             extra = sum(d["bonus"] for d in perks["damage_vs_light"] if dtype in d["types"] and raw <= d["max_armor"])
             dmg += min(extra, max(0, progression.CEIL["damage"] - mastery["damage"]))
             if attacker_data.get("disarmed"):
                 dmg, dtype = 2, "blunt"
-            protection = CT.effective_armor(defender.armor_specs, dtype, zone, bypass, defeat)
+            protection = CT.effective_armor(defender.armor_specs, dtype, zone, bypass, defeat, hit_side=side)
             absorbed = min(max(dmg, 0), protection)
             # armour durability: the caller applies it (stateless engine); x2 for armour piercing
             armor_wear = [{"armor": sp.get("name", "?"), "zone": zone,
                            "durability_loss": CT.armor_durability_loss(dmg, defeat)}
-                          for sp in defender.armor_specs if CT.spec_covers(sp, zone)
+                          for sp in defender.armor_specs if CT.spec_covers(sp, zone, hit_side=side)
                           and CT.armor_rating(sp, dtype) > 0] if absorbed > 0 else []
             effective = max(0, dmg - protection)
             breath = {"state": "none"}

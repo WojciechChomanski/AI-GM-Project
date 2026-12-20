@@ -155,19 +155,78 @@ export function aimedPenalty(zone) {
 }
 
 // --- armour (combat_techniques.spec_covers / raw_armor / effective_armor / type_damage_mod / best_damage_type) ---
-// armor = [{ rating: {slashing, piercing, blunt}, coverage: [zones] }]  (the worn armour items' system data)
-const covers = (a, zone) => !zone || !Array.isArray(a.coverage) || !a.coverage.length || a.coverage.includes(zone);
+// armor = [{ rating: {slashing, piercing, blunt}, coverage: [zones], coverage_sides?: {zone: 'front'|'back'|'both'|'none'}, direction?: 'front'|'back'|'both'|'none' }]
+export const HIT_SIDES = ["front", "back"];
+export function normalizeHitSide(side) {
+  return String(side || "").trim().toLowerCase() === "back" ? "back" : "front";
+}
+
+function sideEntryCovers(entry, hitSide) {
+  if (entry == null || entry === "") return true;
+  if (Array.isArray(entry)) {
+    const norm = entry.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean);
+    if (!norm.length) return false;
+    return norm.includes("both") || norm.includes(hitSide);
+  }
+  const s = String(entry).trim().toLowerCase();
+  if (s === "both") return true;
+  if (s === "none") return false;
+  return s === hitSide;
+}
+
+function sideEntryIsNone(entry) {
+  if (entry == null || entry === "") return false;
+  if (Array.isArray(entry)) {
+    const norm = entry.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean);
+    return norm.length === 0 || norm.every((s) => s === "none");
+  }
+  return String(entry).trim().toLowerCase() === "none";
+}
+
+/** Directional coverage check:
+ *  - Undirected armor (no coverage_sides / direction) covers both front and back.
+ *  - Front-only armor gives NO protection against a hit to the back (and vice versa).
+ *  - Locked v1 rule: Helmet / head coverage ALWAYS covers the entire head front and back (unless explicitly "none"). */
+export function armorCovers(a, zone = null, hitSide = "front") {
+  const side = normalizeHitSide(hitSide);
+  const hasZoneList = Array.isArray(a?.coverage) && a.coverage.length > 0;
+  if (zone && hasZoneList && !a.coverage.includes(zone)) return false;
+
+  const sidesMap = a?.coverage_sides && typeof a.coverage_sides === "object" && !Array.isArray(a.coverage_sides)
+    ? a.coverage_sides : null;
+  const pieceDir = a?.direction || a?.coverage_direction || "";
+
+  if (zone === "head") {
+    const headEntry = sidesMap && "head" in sidesMap ? sidesMap.head : pieceDir;
+    return !sideEntryIsNone(headEntry);
+  }
+  if (zone) {
+    if (sidesMap && zone in sidesMap) return sideEntryCovers(sidesMap[zone], side);
+    if (pieceDir) return sideEntryCovers(pieceDir, side);
+    return true;
+  }
+  if (pieceDir) return sideEntryCovers(pieceDir, side);
+  if (sidesMap) {
+    const relevant = hasZoneList ? a.coverage.filter((z) => z in sidesMap) : Object.keys(sidesMap);
+    if (relevant.length > 0) {
+      return relevant.some((z) => (z === "head" ? !sideEntryIsNone(sidesMap[z]) : sideEntryCovers(sidesMap[z], side)));
+    }
+  }
+  return true;
+}
+
+const covers = (a, zone, hitSide = "front") => armorCovers(a, zone, hitSide);
 const rating = (a, t) => asInt(a.rating?.[t]);
 
-export function rawArmor(armor, dtype, zone = null) {
-  return (armor || []).filter((a) => covers(a, zone)).reduce((s, a) => s + rating(a, dtype), 0);
+export function rawArmor(armor, dtype, zone = null, hitSide = "front") {
+  return (armor || []).filter((a) => covers(a, zone, hitSide)).reduce((s, a) => s + rating(a, dtype), 0);
 }
 
 /** Each covering layer protects rating x (1 - bypass), rounded like Python, minus armour piercing, never below 0. */
-export function effectiveArmor(armor, dtype, zone = null, armorPiercing = 0, bypass = 0) {
+export function effectiveArmor(armor, dtype, zone = null, armorPiercing = 0, bypass = 0, hitSide = "front") {
   let total = 0;
   for (const a of armor || []) {
-    if (!covers(a, zone)) continue;
+    if (!covers(a, zone, hitSide)) continue;
     const v = rating(a, dtype);
     if (v <= 0) continue;
     total += Math.max(0, (bypass ? roundHalfEven(v * (1 - bypass)) : v) - armorPiercing);
@@ -188,13 +247,13 @@ export function weaponArmorPiercing(weapon) {
 
 /** The weapon's damage type that gets the most through this armour (first listed wins a tie), or the asked type.
  *  forced: a maneuver's damage_type (thrusts pierce, pommel and Mordhau are blunt) wins over everything. */
-export function bestDamageType(weapon, armor, zone = null, wanted = null, { forced = null, bypass = 0 } = {}) {
+export function bestDamageType(weapon, armor, zone = null, wanted = null, { forced = null, bypass = 0, hitSide = "front" } = {}) {
   const listed = (Array.isArray(weapon?.damage_types) && weapon.damage_types.length)
     ? weapon.damage_types : [weapon?.damage_type || "blunt"];
   const types = forced ? [forced] : (wanted && listed.includes(wanted) ? [wanted] : listed);
   const base = asInt(weapon?.base_damage);
   const ap = weaponArmorPiercing(weapon);
-  const through = (t) => base + typeDamageMod(t, rawArmor(armor, t, zone)) - effectiveArmor(armor, t, zone, ap, bypass);
+  const through = (t) => base + typeDamageMod(t, rawArmor(armor, t, zone, hitSide)) - effectiveArmor(armor, t, zone, ap, bypass, hitSide);
   let best = types[0];
   for (const t of types) if (through(t) > through(best)) best = t;
   return best;
@@ -275,26 +334,26 @@ export function validManeuvers(weapon, guardId, opts = {}) {
 }
 
 /** From a zone or list of zones, the least protected one (first wins a tie). */
-export function pickZone(armor, zones, dtype) {
+export function pickZone(armor, zones, dtype, hitSide = "front") {
   const zs = asList(zones);
   if (!zs.length) return null;
   let best = zs[0];
-  for (const z of zs) if (rawArmor(armor, dtype, z) < rawArmor(armor, dtype, best)) best = z;
+  for (const z of zs) if (rawArmor(armor, dtype, z, hitSide) < rawArmor(armor, dtype, best, hitSide)) best = z;
   return best;
 }
 
-export function scoreManeuver(m, weapon, armor) {
+export function scoreManeuver(m, weapon, armor, hitSide = "front") {
   const e = m?.effects || {};
   const ap = weaponArmorPiercing(weapon);
-  const zone = pickZone(armor, e.target_zone, e.damage_type || "slashing");
-  const t = e.damage_type || bestDamageType(weapon, armor, zone);
-  const through = Math.max(0, asInt(weapon?.base_damage) + asInt(e.damage_bonus) + typeDamageMod(t, rawArmor(armor, t, zone))
-    - effectiveArmor(armor, t, zone, ap, Number(e.armor_bypass) || 0));
+  const zone = pickZone(armor, e.target_zone, e.damage_type || "slashing", hitSide);
+  const t = e.damage_type || bestDamageType(weapon, armor, zone, null, { hitSide });
+  const through = Math.max(0, asInt(weapon?.base_damage) + asInt(e.damage_bonus) + typeDamageMod(t, rawArmor(armor, t, zone, hitSide))
+    - effectiveArmor(armor, t, zone, ap, Number(e.armor_bypass) || 0, hitSide));
   return through * 2 + asInt(e.attack_bonus) + (Number(e.defense_bonus) || 0) / 2 - asInt(e.stamina_cost_modifier);
 }
 
 /** ONE maneuver per action: the named one if valid here, "auto" = the best valid one. -> { maneuver, note } */
-export function chooseManeuver(weapon, guardId, { name = null, armor = [], ...opts } = {}) {
+export function chooseManeuver(weapon, guardId, { name = null, armor = [], hitSide = "front", ...opts } = {}) {
   const valid = validManeuvers(weapon, guardId, opts);
   if (name && name !== "auto") {
     const m = valid.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
@@ -302,7 +361,7 @@ export function chooseManeuver(weapon, guardId, { name = null, armor = [], ...op
   }
   if (!valid.length) return { maneuver: null, note: "no_valid" };
   let best = valid[0];
-  for (const m of valid) if (scoreManeuver(m, weapon, armor) > scoreManeuver(best, weapon, armor)) best = m;
+  for (const m of valid) if (scoreManeuver(m, weapon, armor, hitSide) > scoreManeuver(best, weapon, armor, hitSide)) best = m;
   return { maneuver: best, note: "best" };
 }
 
@@ -330,13 +389,14 @@ export function consumeCond(conds, type) {
  * rolls: { attack, defense, disarm } (1..100); options: { aimedZone, damageType, modifier, trigger }
  */
 export function resolveAttack(attacker, defender, rolls, { aimedZone = null, damageType = null, modifier = 0,
-  trigger = "always" } = {}) {
+  trigger = "always", hitSide = "front" } = {}) {
   const w = attacker.weapon || {};
   const ag = attacker.guard || guardInfo(w, "neutral");
   const dg = defender.guard || guardInfo({}, "neutral");
   const aConds = (attacker.conditions || []).map((c) => ({ ...c }));
   const dConds = (defender.conditions || []).map((c) => ({ ...c }));
   const armor = defender.armor || [];
+  const side = normalizeHitSide(hitSide);
 
   // one maneuver per action (combat_engine: disarmed -> none; "lose next maneuver" is used up first)
   let maneuver = null;
@@ -347,7 +407,7 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   else if (attacker.disarmed) maneuverNote = "disarmed";
   else if (consumeCond(aConds, "lose_next_maneuver")) maneuverNote = "disrupted";
   else if (attacker.maneuver) {
-    const c = chooseManeuver(w, ag.id, { name: attacker.maneuver, armor, trigger, aimedZone,
+    const c = chooseManeuver(w, ag.id, { name: attacker.maneuver, armor, hitSide: side, trigger, aimedZone,
       twoHanded: !!attacker.twoHanded });
     maneuver = c.maneuver;
     maneuverNote = c.note;
@@ -380,7 +440,7 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   const attackerStamina = Math.max(0, asInt(w.stamina_cost) + asInt(fx.stamina_cost_modifier) + ag.stamina.offensive);
   const defenderStamina = Math.max(0, COMBAT_RULES.defense_stamina[defense] + dg.stamina.defensive);
   const out = {
-    hit: atk >= def, attackRoll: asInt(rolls.attack), attackTotal: atk, defenseRoll: asInt(rolls.defense),
+    hit: atk >= def, hitSide: side, attackRoll: asInt(rolls.attack), attackTotal: atk, defenseRoll: asInt(rolls.defense),
     defenseTotal: def, defense, blockMultiplier: blockMult, aimedZone: aimedZone || null, aimedPenalty: aimPen,
     modifier: mod, attackerGuard: ag.id, defenderGuard: dg.id, armorPiercing: ap,
     attackerStamina, defenderStamina, damageType: null, rawDamage: 0, armor: 0, damage: 0, zones: {}, zone: null,
@@ -392,13 +452,13 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   if (!out.hit) return out;
 
   let zone = aimedZone || null;
-  if (!zone && fx.target_zone) zone = pickZone(armor, fx.target_zone, fx.damage_type || "slashing");
+  if (!zone && fx.target_zone) zone = pickZone(armor, fx.target_zone, fx.damage_type || "slashing", side);
   const bypass = Number(fx.armor_bypass) || 0;
-  let dtype = bestDamageType(w, armor, zone, damageType, { forced: fx.damage_type || null, bypass });
-  const raw = rawArmor(armor, dtype, zone);
+  let dtype = bestDamageType(w, armor, zone, damageType, { forced: fx.damage_type || null, bypass, hitSide: side });
+  const raw = rawArmor(armor, dtype, zone, side);
   let dmg = asInt(w.base_damage) + typeDamageMod(dtype, raw) + asInt(fx.damage_bonus);
   if (attacker.disarmed) { dmg = 2; dtype = "blunt"; }               // combat_engine: a disarmed fighter punches
-  const protection = effectiveArmor(armor, dtype, zone, ap, bypass);
+  const protection = effectiveArmor(armor, dtype, zone, ap, bypass, side);
   out.zone = zone;
   out.damageType = dtype;
   out.rawDamage = dmg;
@@ -464,7 +524,7 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
   const minus = (label, n) => (n ? ` &middot; ${e(label)} \u2212${n}` : "");
   const lines = [
     `<h3>${e(attacker)} \u2192 ${e(defender)}</h3>`,
-    `<p class="line">${e(weapon)} &middot; ${e(attackerGuard)}${r.aimedZone ? ` &middot; ${e(L.aimed)}: ${e(zl(r.aimedZone))} (\u2212${r.aimedPenalty})` : ""}${r.modifier ? ` &middot; ${r.modifier > 0 ? "+" : "\u2212"}${Math.abs(r.modifier)}` : ""}</p>`,
+    `<p class="line">${e(weapon)} &middot; ${e(attackerGuard)}${r.hitSide === "back" ? ` &middot; ${e(L.back || "Back")}` : ""}${r.aimedZone ? ` &middot; ${e(L.aimed)}: ${e(zl(r.aimedZone))} (\u2212${r.aimedPenalty})` : ""}${r.modifier ? ` &middot; ${r.modifier > 0 ? "+" : "\u2212"}${Math.abs(r.modifier)}` : ""}</p>`,
   ];
   if (r.maneuver) lines.push(`<p class="line maneuver">${e(L.maneuver || "Maneuver")}: <b>${e(r.maneuver)}</b></p>`);
   else if (r.maneuverNote && r.maneuverNote !== "none" && L.note?.[r.maneuverNote]) {

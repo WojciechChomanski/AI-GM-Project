@@ -4,12 +4,14 @@ import { BreathActorSheet, BreathItemSheet, applyIdentity, previewAssignment, ID
 import { registerInventory } from "./inventory.mjs";
 import { registerCombatChat } from "./combat.mjs";
 import { registerTurns } from "./turn.mjs";
+import { registerArmory } from "./armory.mjs";
 
 const ID = "breath-and-the-veil";
 
 registerInventory();
 registerCombatChat();
 registerTurns();
+registerArmory();
 
 Hooks.once("init", () => {
   Object.assign(CONFIG.Actor.dataModels, ACTOR_MODELS);
@@ -24,6 +26,9 @@ Hooks.once("init", () => {
   const Hb = globalThis.Handlebars;
   if (Hb && !Hb.helpers.join) {
     Hb.registerHelper("join", (arr) => Array.isArray(arr) ? arr.join(", ") : (arr ?? ""));
+  }
+  if (Hb && !Hb.helpers.eq) {
+    Hb.registerHelper("eq", (a, b) => a === b);
   }
   console.log(`${ID} | initialised`);
 });

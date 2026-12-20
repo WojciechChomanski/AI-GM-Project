@@ -58,6 +58,8 @@ class ArmorPiece:
         weight: float,
         mobility_bonus: float = 0,
         per_zone_durability: Optional[Dict[str, float]] = None,
+        coverage_sides: Optional[Dict[str, object]] = None,
+        direction: Optional[str] = None,
     ):
         self.name = name
         self.coverage = list(coverage)
@@ -66,6 +68,8 @@ class ArmorPiece:
         self.max_durability = _num(max_durability)
         self.weight = _num(weight)
         self.mobility_bonus = _num(mobility_bonus)
+        self.coverage_sides: Dict[str, object] = dict(coverage_sides) if isinstance(coverage_sides, dict) else {}
+        self.direction: str = str(direction or "")
 
         # Distribute durability per covered zone unless an explicit mapping is provided.
         if per_zone_durability:
@@ -101,14 +105,39 @@ class ArmorPiece:
             return 0.25
         return 0.0
 
-    def absorb_damage(self, damage: int, damage_type: str, zone: Optional[str], armor_piercing: bool = False) -> int:
+    def covers_side(self, zone: Optional[str], hit_side: str = "front") -> bool:
+        if not zone or zone not in self.coverage:
+            return False
+        side = "back" if str(hit_side or "").strip().lower() == "back" else "front"
+        sides_map = getattr(self, "coverage_sides", None) or {}
+        piece_dir = getattr(self, "direction", "") or ""
+        entry = sides_map.get(zone, piece_dir) if zone in sides_map else piece_dir
+        # Locked v1 rule: Helmet / head coverage always covers the entire head front and back (unless 'none').
+        if zone == "head":
+            if isinstance(entry, (list, tuple, set)):
+                norm = [str(s or "").strip().lower() for s in entry if str(s or "").strip()]
+                return bool(norm) and not all(s == "none" for s in norm)
+            return str(entry or "").strip().lower() != "none"
+        if entry is None or entry == "":
+            return True
+        if isinstance(entry, (list, tuple, set)):
+            norm = [str(s or "").strip().lower() for s in entry if str(s or "").strip()]
+            return "both" in norm or side in norm
+        s = str(entry).strip().lower()
+        if s == "both":
+            return True
+        if s == "none":
+            return False
+        return s == side
+
+    def absorb_damage(self, damage: int, damage_type: str, zone: Optional[str], armor_piercing: bool = False, hit_side: str = "front") -> int:
         """
         Return the amount of damage absorbed (not the remainder).
 
-        `zone` is required for per-zone durability. If zone is None or not covered,
-        the armor doesn’t help.
+        `zone` is required for per-zone durability. If zone is None, not covered,
+        or not covered on `hit_side` ('front' | 'back'), the armor doesn’t help.
         """
-        if not zone or zone not in self.coverage:
+        if not self.covers_side(zone, hit_side=hit_side):
             return 0
 
         if self.current_durability.get(zone, 0) <= 0:
@@ -326,30 +355,36 @@ def _condition(piece, zone) -> float:
     return 1.0 if pct >= 0.75 else 0.75 if pct >= 0.50 else 0.50 if pct >= 0.25 else 0.25 if pct > 0 else 0.0
 
 
-def piece_zone_protection(piece, zone: str, damage_type: str) -> float:
-    """Protection one piece gives on one zone: (armour rating - permanent quality
-    loss) x condition. 0 if the zone is not covered or that part is broken."""
-    if zone not in piece.coverage or piece.current_durability.get(zone, 0) <= 0:
+def piece_zone_protection(piece, zone: str, damage_type: str, hit_side: str = "front") -> float:
+    """Protection one piece gives on one zone and hit_side ('front' | 'back'):
+    (armour rating - permanent quality loss) x condition. 0 if not covered on that side or broken."""
+    covers_fn = getattr(piece, "covers_side", None)
+    if covers_fn is not None:
+        if not covers_fn(zone, hit_side=hit_side):
+            return 0.0
+    elif zone not in piece.coverage:
+        return 0.0
+    if piece.current_durability.get(zone, 0) <= 0:
         return 0.0
     rating = armor_rating_after_wear(piece.armor_rating.get(damage_type, 0),
                                      zone_wear(piece, zone).quality_steps())
     return float(rating) * _condition(piece, zone)
 
 
-def best_piece_for_zone(pieces, zone: str, damage_type: str):
-    """(piece, protection) of the single best piece on a zone, or (None, 0.0).
+def best_piece_for_zone(pieces, zone: str, damage_type: str, hit_side: str = "front"):
+    """(piece, protection) of the single best piece on a zone/hit_side, or (None, 0.0).
     Ties go to the piece listed first. A piece with 0 protection never counts."""
     best, best_prot = None, 0.0
     for p in pieces:
-        prot = piece_zone_protection(p, zone, damage_type)
+        prot = piece_zone_protection(p, zone, damage_type, hit_side=hit_side)
         if prot > best_prot:
             best, best_prot = p, prot
     return best, best_prot
 
 
-def zone_protection(pieces, zone: str, damage_type: str) -> float:
+def zone_protection(pieces, zone: str, damage_type: str, hit_side: str = "front") -> float:
     """Protection on a zone = the BEST single piece (pieces do not stack)."""
-    return best_piece_for_zone(pieces, zone, damage_type)[1]
+    return best_piece_for_zone(pieces, zone, damage_type, hit_side=hit_side)[1]
 
 
 # Zones a normal (spread) hit can actually hit, with their weights (base zone HP).
@@ -390,12 +425,12 @@ def _wear(piece, zone, loss) -> float:
     return lost
 
 
-def armor_vs_aimed(pieces, zone: str, damage: int, damage_type: str, armor_piercing: bool = False) -> dict:
-    """AIMED strike: damage is reduced by the armour on the hit zone only - the
-    single best piece there (rating x condition). Only that piece loses
+def armor_vs_aimed(pieces, zone: str, damage: int, damage_type: str, armor_piercing: bool = False, hit_side: str = "front") -> dict:
+    """AIMED strike: damage is reduced by the armour on the hit zone and hit_side only -
+    the single best piece there (rating x condition). Only that piece loses
     max(1, 20% of the incoming damage) durability on that zone."""
     damage = max(0, int(damage))
-    counted, prot = best_piece_for_zone(pieces, zone, damage_type)
+    counted, prot = best_piece_for_zone(pieces, zone, damage_type, hit_side=hit_side)
     protection = round_protection(prot)
     absorbed = min(damage, protection)
     wear = {}
@@ -406,7 +441,7 @@ def armor_vs_aimed(pieces, zone: str, damage: int, damage_type: str, armor_pierc
             "remainder": damage - absorbed, "wear": wear}
 
 
-def armor_vs_spread(pieces, damage: int, damage_type: str, armor_piercing: bool = False) -> dict:
+def armor_vs_spread(pieces, damage: int, damage_type: str, armor_piercing: bool = False, hit_side: str = "front") -> dict:
     """NORMAL (spread) hit: damage is reduced by the weighted average armour over
     the 11 hittable zones (best piece per zone; rounded half up, never below 0,
     never more than the damage). The remainder is spread by the normal spread rule
@@ -417,7 +452,7 @@ def armor_vs_spread(pieces, damage: int, damage_type: str, armor_piercing: bool 
     damage = max(0, int(damage))
     counted = {}  # zone -> (piece, protection)
     for z in SPREAD_WEIGHTS:
-        p, prot = best_piece_for_zone(pieces, z, damage_type)
+        p, prot = best_piece_for_zone(pieces, z, damage_type, hit_side=hit_side)
         if p is not None:
             counted[z] = (p, prot)
     avg = sum(prot * SPREAD_WEIGHTS[z] for z, (_, prot) in counted.items()) / SPREAD_WEIGHT_TOTAL

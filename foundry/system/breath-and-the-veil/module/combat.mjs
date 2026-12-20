@@ -32,7 +32,12 @@ export function shieldInHand(actor) {
 
 export function wornArmor(actor) {
   return actor.items.filter((i) => i.type === "armor" && locationOf(i) === "body")
-    .map((i) => ({ rating: i.system.rating, coverage: i.system.coverage }));
+    .map((i) => ({
+      rating: i.system.rating,
+      coverage: i.system.coverage,
+      coverage_sides: i.system.coverage_sides,
+      direction: i.system.direction,
+    }));
 }
 
 /** Pain and crippled limbs from the actor's zones (rules/combat_rules.json pain_penalties, cripple_rules). */
@@ -176,6 +181,7 @@ async function askAttack(actor, weapon) {
   const content = `<div class="breath-roll-dialog">
     ${maneuverAccessOf(actor) === "full" ? `<label>${L("Maneuver")} <select name="maneuver">${manOpts}</select></label>` : ""}
     <label>${L("Aim")} <select name="zone">${zones}</select></label>
+    <label>${L("HitSide")} <select name="hitSide"><option value="front">${L("Front")}</option><option value="back">${L("Back")}</option></select></label>
     <label>${L("DamageType")} <select name="dtype">${typeOpts}</select></label>
     <label>${L("Modifier")} <input type="number" name="modifier" value="0" step="1"/></label>
   </div>`;
@@ -216,6 +222,7 @@ export async function applyHit(defender, { zones = {}, defenderStamina = 0, defe
 function chatLabels() {
   return { attack: L("Attack"), parry: L("parry"), block: L("block"), dodge: L("dodge"), hit: L("Hit"),
     miss: L("Miss"), damage: L("Damage"), armor: L("Armor"), ap: L("AP"), aimed: L("Aim"),
+    hitSide: L("HitSide"), front: L("Front"), back: L("Back"),
     slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt"), maneuver: L("Maneuver"), pain: L("Pain"),
     armHurt: L("ArmHurt"), legHurt: L("LegHurt"), unbalanced: L("Unbalanced"), counter: L("Counter"),
     parryCrippled: L("ParryCrippled"),
@@ -259,6 +266,7 @@ export async function attackWith(actor, weapon) {
       disarmed: !!foe.getFlag(ID, "disarmed"), pain: dPain.pain, armCrippled: dPain.armCrippled },
     { attack: rA.total, defense: rD.total, disarm: rX.total },
     { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier,
+      hitSide: form.hitSide || "front",
       trigger: lastDefense ? `after_${lastDefense}` : "always" },
   );
   res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.zone || res.aimedZone) : {};

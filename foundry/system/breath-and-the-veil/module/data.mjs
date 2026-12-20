@@ -115,7 +115,10 @@ export class ArmorData extends BreathItemData {
       tier: new StringField(), variant: new StringField(),
       size_class: new StringField({ initial: "medium" }),
       rating: new SchemaField({ slashing: int(0), piercing: int(0), blunt: int(0) }),
-      rigid: new BooleanField(), coverage: new ArrayField(new StringField()), stamina_penalty: int(0),
+      rigid: new BooleanField(), coverage: new ArrayField(new StringField()),
+      coverage_sides: new ObjectField({ initial: {} }),
+      direction: new StringField({ initial: "" }),
+      stamina_penalty: int(0),
       weight: new NumberField({ initial: 0 }),
       durability: new SchemaField({ value: int(0), max: int(0) }),   // saved per item (Phase 2 writes engine wear)
       equipped: new BooleanField(),

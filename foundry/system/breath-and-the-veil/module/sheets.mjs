@@ -8,6 +8,7 @@ import {
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
 import { combatContext, setStance, drawWeapon, attackWith, setAmbush } from "./combat.mjs";
+import { openArmory } from "./armory.mjs";
 
 const ITEM_GROUPS = ["weapon", "armor", "class", "race", "gender", "talent", "advantage", "flaw", "skill"];
 const IDENTITY = new Set(["race", "gender", "class"]);
@@ -113,6 +114,7 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       drawWeapon: BreathActorSheet.#drawWeapon,
       attack: BreathActorSheet.#attack,
       ambush: BreathActorSheet.#ambush,
+      openArmory: BreathActorSheet.#openArmory,
     },
   };
   static PARTS = { sheet: { template: "systems/breath-and-the-veil/templates/actor-sheet.hbs" } };
@@ -192,6 +194,9 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     });
   }
 
+  static #openArmory() {
+    openArmory(this.document);
+  }
   static #openItem(event, target) {
     this.document.items.get(target.closest("[data-item-id]")?.dataset.itemId)?.sheet.render(true);
   }
