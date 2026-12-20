@@ -8,6 +8,9 @@ import {
   COMPLETE_SUIT_CATALOG,
   ANATOMY_ZONES,
   PARCHMENT_VIEWBOX,
+  FIGURE_VIEWBOX,
+  resolveRowIcon,
+  resolveRowItemArt,
   DEMO_FIXTURE,
   RULES_REFERENCE,
   buildActorSnapshot,
@@ -69,8 +72,12 @@ export function prepareArmoryViewModel({
       : dir === "back" ? "Back only"
       : "None";
 
+    const dynamicIcon = resolveRowIcon(row.id, ov.tier);
+    const itemArt = resolveRowItemArt(row.id, ov.tier);
     return {
       ...row,
+      icon: dynamicIcon,
+      itemArt,
       tier: ov.tier,
       tierLabel: tierLabel(ov.tier),
       tierGroup: grp,
@@ -122,65 +129,89 @@ export function prepareArmoryViewModel({
   });
 
   // Build Condition tab data (isolated Demo markers vs real actor recorded injuries/durability).
-  const conditionData = isDemo
-    ? {
-        badge: DEMO_FIXTURE.badgeCondition,
-        isDemo: true,
-        injuries: DEMO_FIXTURE.demoConditions.injuries,
-        equipmentDamage: DEMO_FIXTURE.demoConditions.equipmentDamage,
-        otherSummary: DEMO_FIXTURE.demoConditions.otherSummary,
-        markers: [
-          {
-            id: "demo-m-bleed",
-            kind: "bleeding",
-            label: "Right calf: Bleeding",
-            // Viewer right on BACK figure (anchor [560, 490], callout to right)
-            ax: 560, ay: 490, lx: 642, ly: 452,
-            zonePath: ANATOMY_ZONES.find((z) => z.id === "right_lower_leg").back.path,
-          },
-          {
-            id: "demo-m-dent",
+  const rawInjuries = isDemo ? DEMO_FIXTURE.demoConditions.injuries : snapshot.conditions.injuries;
+  const rawDamage = isDemo ? DEMO_FIXTURE.demoConditions.equipmentDamage : snapshot.conditions.equipmentDamage;
+  const hasBleeding = rawInjuries.some((i) => i.kind === "bleeding" || /bleed/i.test(String(i.status || "")));
+  const hasDamagedArmor = rawDamage.length > 0;
+
+  const makeMarker = ({ id, kind, label, zoneId, surface, fallbackPt }) => {
+    const z = ANATOMY_ZONES.find((a) => a.id === zoneId);
+    const side = surface === "back" ? "back" : "front";
+    const pt = z ? (side === "back" ? z.back.anchor : z.front.anchor) : fallbackPt;
+    const goRight = pt[0] >= 448;
+    const lx = goRight ? Math.min(820, pt[0] + 135) : Math.max(76, pt[0] - 135);
+    const ly = Math.max(84, pt[1] - 64);
+    return {
+      id,
+      kind,
+      label,
+      surface: side,
+      ax: pt[0],
+      ay: pt[1],
+      lx,
+      ly,
+      zonePath: z && kind === "bleeding" ? (side === "back" ? z.back.path : z.front.path) : null,
+    };
+  };
+
+  const markers = isDemo
+    ? [
+        makeMarker({
+          id: "demo-m-bleed",
+          kind: "bleeding",
+          label: "Right calf: Bleeding",
+          zoneId: "right_lower_leg",
+          surface: "back",
+          fallbackPt: [550, 1260],
+        }),
+        makeMarker({
+          id: "demo-m-dent",
+          kind: "damaged",
+          label: "Left vambrace: Dented",
+          zoneId: "left_lower_arm",
+          surface: "front",
+          fallbackPt: [634, 666],
+        }),
+      ]
+    : [
+        ...rawInjuries.map((inj, idx) =>
+          makeMarker({
+            id: inj.id || `inj-${idx}`,
+            kind: inj.kind || "bleeding",
+            label: `${inj.label}: ${inj.status}`,
+            zoneId: inj.zone,
+            surface: inj.surface || "front",
+            fallbackPt: [448, 430],
+          })
+        ),
+        ...rawDamage.map((dmg, idx) =>
+          makeMarker({
+            id: dmg.id || `dmg-${idx}`,
             kind: "damaged",
-            label: "Left vambrace: Dented",
-            // Viewer right on FRONT figure (anchor [282, 239], callout up-right)
-            ax: 282, ay: 239, lx: 332, ly: 196,
-            zonePath: null,
-          },
-        ],
-      }
-    : {
-        badge: "Recorded",
-        isDemo: false,
-        injuries: snapshot.conditions.injuries,
-        equipmentDamage: snapshot.conditions.equipmentDamage,
-        otherSummary: snapshot.conditions.injuries.length
-          ? `${snapshot.zonesAtZero.length} / ${snapshot.collapseAtZones} zones at 0 HP · Pain penalty ${snapshot.conditions.pain}`
-          : "No injuries recorded",
-        markers: [
-          ...snapshot.conditions.injuries.map((inj, idx) => {
-            const z = ANATOMY_ZONES.find((a) => a.id === inj.zone);
-            const pt = z ? (inj.surface === "back" ? z.back.anchor : z.front.anchor) : [187, 149];
-            return {
-              id: inj.id || `inj-${idx}`,
-              kind: "bleeding",
-              label: `${inj.label}: ${inj.status}`,
-              ax: pt[0], ay: pt[1], lx: Math.min(660, pt[0] + 54), ly: Math.max(26, pt[1] - 28),
-              zonePath: z ? (inj.surface === "back" ? z.back.path : z.front.path) : null,
-            };
-          }),
-          ...snapshot.conditions.equipmentDamage.map((dmg, idx) => {
-            const z = ANATOMY_ZONES.find((a) => a.id === dmg.zone);
-            const pt = z ? z.front.anchor : [188, 149];
-            return {
-              id: dmg.id || `dmg-${idx}`,
-              kind: "damaged",
-              label: `${dmg.label}: ${dmg.status}`,
-              ax: pt[0], ay: pt[1], lx: Math.min(660, pt[0] + 48), ly: Math.max(26, pt[1] - 32),
-              zonePath: null,
-            };
-          }),
-        ],
-      };
+            label: `${dmg.label}: ${dmg.status}`,
+            zoneId: dmg.zone,
+            surface: dmg.surface || "front",
+            fallbackPt: [448, 430],
+          })
+        ),
+      ];
+
+  const conditionData = {
+    badge: isDemo ? DEMO_FIXTURE.badgeCondition : "Recorded",
+    isDemo,
+    hasBleeding,
+    hasDamagedArmor,
+    injuries: rawInjuries,
+    equipmentDamage: rawDamage,
+    otherSummary: isDemo
+      ? DEMO_FIXTURE.demoConditions.otherSummary
+      : rawInjuries.length
+        ? `${snapshot.zonesAtZero.length} / ${snapshot.collapseAtZones} zones at 0 HP · Pain penalty ${snapshot.conditions.pain}`
+        : "No injuries recorded",
+    markers,
+    frontMarkers: markers.filter((m) => m.surface === "front"),
+    backMarkers: markers.filter((m) => m.surface === "back"),
+  };
 
   // Build Set Totals right-column view model.
   let totals;
@@ -320,9 +351,11 @@ export function prepareArmoryViewModel({
     isStageProtection: stageTab === "protection",
     isStageCondition: stageTab === "condition",
     useCrusaderArt: evalResult.useCrusaderArt,
-    fallbackArtLabel: !evalResult.anyCovered
-      ? `Unequipped ${snapshot.race} (${snapshot.gender}) — Schematic fallback`
-      : `${snapshot.race} ${snapshot.gender} — Schematic fallback (Crusader art is scoped to the approved Human Male Crusader example)`,
+    useLayeredArt: evalResult.layeredFigures.supported,
+    layeredFigures: evalResult.layeredFigures,
+    bodyType: evalResult.bodyType,
+    figureViewBox: FIGURE_VIEWBOX,
+    fallbackArtLabel: `${snapshot.race} ${snapshot.gender} — Schematic fallback (no layered figure in current art pack)`,
     viewBox: PARCHMENT_VIEWBOX,
     equipmentRows,
     presets,

@@ -1,3 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  ARMORY_MANIFEST,
+  SUPPORTED_BODY_TYPES,
+  resolveBodyType,
+  buildLayeredFigureStack,
+  resolveRowIcon,
+  resolveRowItemArt,
+} from "../breath-and-the-veil/module/armory-rules.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -382,4 +393,105 @@ test("directional actor armor, dented/bleeding only when recorded, and helmet fr
   assert.equal(snap.conditions.bleedingRecorded, true);
   assert.ok(snap.conditions.injuries.some((i) => i.kind === "bleeding" && i.zone === "right_lower_leg"));
   assert.ok(snap.conditions.equipmentDamage.some((d) => d.status === "Dented (compromised)"));
+});
+
+// ==================== V2 LAYERED ART PACK TESTS ====================
+
+test("v2 manifest.json matches ARMORY_MANIFEST, has exact 896x1540 canvas, [0,0] origin, draw order, and all 110 PNGs on disk", () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const assetsDir = path.resolve(here, "../breath-and-the-veil/assets/armory");
+  const diskManifest = JSON.parse(fs.readFileSync(path.join(assetsDir, "manifest.json"), "utf8"));
+
+  assert.deepEqual(ARMORY_MANIFEST, diskManifest);
+  assert.deepEqual(diskManifest.canvas, [896, 1540]);
+  assert.deepEqual(diskManifest.origin, [0, 0]);
+  assert.deepEqual(diskManifest.order, ["base", "legs", "torso", "arms", "cap"]);
+  assert.deepEqual(SUPPORTED_BODY_TYPES, ["human-male", "human-female", "dwarf-male", "elf-male", "elf-female"]);
+
+  let checked = 0;
+  for (const bodyId of SUPPORTED_BODY_TYPES) {
+    for (const side of ["front", "back"]) {
+      const sideObj = diskManifest.bodies[bodyId][side];
+      const files = [sideObj.base];
+      for (const slot of ["legs", "torso", "arms", "cap"]) {
+        for (const rel of Object.values(sideObj.layers[slot] || {})) {
+          files.push(rel);
+        }
+      }
+      for (const rel of files) {
+        const full = path.join(assetsDir, rel);
+        assert.equal(fs.existsSync(full), true, `Missing manifest PNG: ${rel}`);
+        const buf = fs.readFileSync(full);
+        assert.equal(buf.toString("ascii", 1, 4), "PNG", `Not a PNG: ${rel}`);
+        assert.equal(buf.readUInt32BE(16), 896, `Wrong width for ${rel}`);
+        assert.equal(buf.readUInt32BE(20), 1540, `Wrong height for ${rel}`);
+        checked += 1;
+      }
+    }
+  }
+  assert.equal(checked, 110);
+
+  // Old flattened mockup figure and old slot webps are removed
+  assert.equal(fs.existsSync(path.join(assetsDir, "crusader-parchment.webp")), false);
+  assert.equal(fs.existsSync(path.join(assetsDir, "slot-helmet.webp")), false);
+});
+
+test("v2 layered stacking: all 5 body types resolve, exact draw order, directional front/back filtering, cap linked front+back, unsupported fallback", () => {
+  const cases = [
+    [{ race: "Human", gender: "Male" }, "human-male"],
+    [{ race: "Human", gender: "Female" }, "human-female"],
+    [{ race: "Dwarf", gender: "Male" }, "dwarf-male"],
+    [{ race: "Elf", gender: "Male" }, "elf-male"],
+    [{ race: "Elf", gender: "Female" }, "elf-female"],
+    [{ race: "Dwarf", gender: "Female" }, null],
+    [{ race: "Ogre", gender: "Male" }, null],
+  ];
+
+  for (const [info, expected] of cases) {
+    assert.equal(resolveBodyType(info), expected);
+  }
+
+  // Front-only legs, back-only arms, both torso, linked light-light cap
+  const stack = buildLayeredFigureStack({
+    bodyType: "human-male",
+    rowOverrides: {
+      helmet: { tier: "Light_Light", direction: "front" }, // linkedSides forces both front & back
+      breastplate: { tier: "Heavy_Heavy", direction: "both" },
+      pauldrons: { tier: "Medium_Medium", direction: "back" },
+      greaves: { tier: "Light_Heavy", direction: "front" },
+    },
+  });
+
+  assert.equal(stack.supported, true);
+  assert.deepEqual(stack.canvas, { width: 896, height: 1540 });
+  assert.deepEqual(stack.origin, { x: 0, y: 0 });
+  assert.deepEqual(stack.front.map((l) => l.slot), ["base", "legs", "torso", "cap"]);
+  assert.deepEqual(stack.back.map((l) => l.slot), ["base", "torso", "arms", "cap"]);
+  assert.equal(stack.front[1].tierKey, "light-light");
+  assert.equal(stack.front[2].tierKey, "heavy");
+  assert.equal(stack.back[2].tierKey, "medium");
+  assert.equal(stack.front[3].tierKey, "light-light");
+  assert.equal(stack.back[3].tierKey, "light-light");
+
+  // Unsupported body type falls back cleanly
+  const ogreActor = makeActor({ name: "Grom", race: "Ogre", gender: "Male", items: [] });
+  const ogreSnap = buildActorSnapshot(ogreActor);
+  const ogrePrev = createPreviewState(ogreSnap, { mode: "actor" });
+  const ogreVm = prepareArmoryViewModel({ actor: ogreActor, state: { preview: ogrePrev, navTab: "armory", stageTab: "condition" } });
+  assert.equal(ogreVm.useLayeredArt, false);
+  assert.equal(ogreVm.layeredFigures.supported, false);
+  assert.equal(ogreVm.conditionData.hasBleeding, false);
+  assert.equal(ogreVm.conditionData.hasDamagedArmor, false);
+
+  // Icons & items resolve dynamically and stay empty when unequipped
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const sysRoot = path.resolve(here, "../breath-and-the-veil");
+  assert.equal(resolveRowIcon("breastplate", "Unequipped"), "");
+  assert.equal(resolveRowItemArt("breastplate", "Unequipped"), null);
+  const heavyTorsoIcon = resolveRowIcon("breastplate", "Heavy_Heavy");
+  const heavyTorsoItem = resolveRowItemArt("breastplate", "Heavy_Heavy");
+  assert.ok(heavyTorsoIcon.endsWith("/icons/heavy-torso-icon.png"));
+  assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoIcon.replace("systems/breath-and-the-veil/", ""))), true);
+  assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoItem.front.replace("systems/breath-and-the-veil/", ""))), true);
+  assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoItem.back.replace("systems/breath-and-the-veil/", ""))), true);
 });

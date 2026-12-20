@@ -19,8 +19,21 @@ import {
 import { painState, armorCovers } from "./combat-rules.mjs";
 import { overLimit, exhaustionNow, staminaLimit, TURN_RULES } from "./turn-rules.mjs";
 import { refuseReason } from "./racial-gear.mjs";
+import {
+  ARMORY_ASSET_BASE,
+  ARMORY_MANIFEST,
+  SUPPORTED_BODY_TYPES,
+  FIGURE_CANVAS,
+  BODY_OVERLAY_TRANSFORMS,
+  mapTierToManifestKey,
+  resolveBodyType,
+  resolveSlotTiersForSide,
+  buildLayeredFigureStack,
+  resolveRowIcon,
+  resolveRowItemArt,
+} from "./armory-layers.mjs";
 
-export const ARMORY_VERSION = "0.1.0";
+export const ARMORY_VERSION = "0.2.0";
 
 // Ordered ordinary armor tiers (from brief + rules/armors.json). Unequipped is separate.
 export const ARMOR_TIERS = [
@@ -65,7 +78,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "helmet",
     label: "Helmet",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-helmet.webp",
+    icon: "",
     zones: ["head"],
     linkedSides: true,
     separateZoneHp: true,
@@ -83,7 +96,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "pauldrons",
     label: "Pauldrons",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-pauldrons.webp",
+    icon: "",
     zones: ["left_upper_arm", "right_upper_arm"],
     linkedSides: false,
     separateZoneHp: true,
@@ -92,7 +105,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "breastplate",
     label: "Breastplate",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-breastplate.webp",
+    icon: "",
     zones: ["chest", "stomach"],
     linkedSides: false,
     separateZoneHp: true,
@@ -101,7 +114,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "vambraces",
     label: "Vambraces",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-vambraces.webp",
+    icon: "",
     zones: ["left_lower_arm", "right_lower_arm"],
     linkedSides: false,
     separateZoneHp: true,
@@ -110,7 +123,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "gauntlets",
     label: "Gauntlets",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-gauntlets.webp",
+    icon: "",
     zones: [],
     linkedSides: false,
     separateZoneHp: false,
@@ -120,7 +133,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "tassets",
     label: "Tassets",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-tassets.webp",
+    icon: "",
     zones: ["groin", "left_upper_leg", "right_upper_leg"],
     linkedSides: false,
     separateZoneHp: true,
@@ -129,7 +142,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "greaves",
     label: "Greaves",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-greaves.webp",
+    icon: "",
     zones: ["left_lower_leg", "right_lower_leg"],
     linkedSides: false,
     separateZoneHp: true,
@@ -138,7 +151,7 @@ export const EQUIPMENT_ROWS = [
   {
     id: "boots",
     label: "Boots",
-    icon: "systems/breath-and-the-veil/assets/armory/slot-boots.webp",
+    icon: "",
     zones: [],
     linkedSides: false,
     separateZoneHp: false,
@@ -165,73 +178,76 @@ export const COMPLETE_SUIT_CATALOG = [
 
 // Single coordinate system for the 689x629 parchment canvas (origin [405, 298] in 1585x992 Character master).
 // Anatomical left appears on viewer RIGHT in FRONT view, and viewer LEFT in BACK view.
-export const PARCHMENT_VIEWBOX = { width: 689, height: 629 };
+export const PARCHMENT_VIEWBOX = { width: 896, height: 1540 };
+export const FIGURE_VIEWBOX = FIGURE_CANVAS;
 
+// Registered to the 896x1540 front and back figure canvas (origin [0, 0], center x=448, ground y=1495).
+// Anatomical left appears on viewer RIGHT in FRONT view, and viewer LEFT in BACK view.
 export const ANATOMY_ZONES = [
   {
     id: "head", label: "Head", frontLabel: "Head", backLabel: "Back of head", linkedSides: true, rowId: "helmet",
-    front: { anchor: [187, 43],  path: "M168,14 C176,6 198,6 206,14 L210,55 C202,68 172,68 164,55 Z" },
-    back:  { anchor: [503, 44],  path: "M484,15 C492,7 514,7 522,15 L525,55 C517,67 489,67 481,55 Z" },
+    front: { anchor: [448, 175], path: "M384,96 Q448,74 512,96 L520,210 Q448,274 376,210 Z" },
+    back:  { anchor: [448, 175], path: "M384,96 Q448,74 512,96 L520,210 Q448,274 376,210 Z" },
   },
   {
     id: "throat", label: "Throat / Nape", frontLabel: "Throat", backLabel: "Nape", linkedSides: true, rowId: "neck_guard",
-    front: { anchor: [187, 82],  path: "M166,68 L208,68 L214,91 L160,91 Z" },
-    back:  { anchor: [503, 79],  path: "M482,67 L524,67 L529,88 L477,88 Z" },
+    front: { anchor: [448, 286], path: "M404,256 L492,256 L504,312 L392,312 Z" },
+    back:  { anchor: [448, 286], path: "M404,256 L492,256 L504,312 L392,312 Z" },
   },
   {
     id: "chest", label: "Chest", frontLabel: "Chest", backLabel: "Upper back", linkedSides: false, rowId: "breastplate",
-    front: { anchor: [188, 149], path: "M146,92 L230,92 L234,182 L142,182 Z" },
-    back:  { anchor: [504, 146], path: "M462,90 L546,90 L550,182 L458,182 Z" },
+    front: { anchor: [448, 430], path: "M314,312 L582,312 L566,548 L330,548 Z" },
+    back:  { anchor: [448, 430], path: "M314,312 L582,312 L566,548 L330,548 Z" },
   },
   {
     id: "stomach", label: "Stomach", frontLabel: "Stomach", backLabel: "Lower back", linkedSides: false, rowId: "breastplate",
-    front: { anchor: [187, 200], path: "M142,183 L234,183 L238,246 L138,246 Z" },
-    back:  { anchor: [502, 203], path: "M458,183 L550,183 L554,246 L454,246 Z" },
+    front: { anchor: [448, 638], path: "M334,548 L562,548 L552,728 L344,728 Z" },
+    back:  { anchor: [448, 638], path: "M334,548 L562,548 L552,728 L344,728 Z" },
   },
   {
     id: "groin", label: "Groin", frontLabel: "Groin", backLabel: "Pelvis", linkedSides: false, rowId: "tassets",
-    front: { anchor: [186, 275], path: "M162,247 L214,247 L206,368 L170,368 Z" },
-    back:  { anchor: [500, 272], path: "M474,247 L532,247 L524,368 L482,368 Z" },
+    front: { anchor: [448, 790], path: "M354,728 L542,728 L496,862 L400,862 Z" },
+    back:  { anchor: [448, 790], path: "M354,728 L542,728 L496,862 L400,862 Z" },
   },
   {
     id: "right_upper_arm", label: "Right upper arm", frontLabel: "Right upper arm", backLabel: "Right upper arm (back)", linkedSides: false, rowId: "pauldrons",
-    front: { anchor: [116, 139], path: "M146,96 L112,110 L98,195 L132,198 L144,150 Z" },
-    back:  { anchor: [572, 141], path: "M544,95 L578,110 L590,196 L556,198 L546,150 Z" },
+    front: { anchor: [282, 432], path: "M256,322 L322,314 L318,546 L236,544 Z" },
+    back:  { anchor: [614, 432], path: "M574,314 L640,322 L660,544 L578,546 Z" },
   },
   {
     id: "left_upper_arm", label: "Left upper arm", frontLabel: "Left upper arm", backLabel: "Left upper arm (back)", linkedSides: false, rowId: "pauldrons",
-    front: { anchor: [258, 139], path: "M228,96 L262,110 L276,195 L242,198 L230,150 Z" },
-    back:  { anchor: [431, 141], path: "M462,95 L428,110 L416,196 L450,198 L460,150 Z" },
+    front: { anchor: [614, 432], path: "M574,314 L640,322 L660,544 L578,546 Z" },
+    back:  { anchor: [282, 432], path: "M256,322 L322,314 L318,546 L236,544 Z" },
   },
   {
     id: "right_lower_arm", label: "Right forearm", frontLabel: "Right forearm", backLabel: "Right forearm (back)", linkedSides: false, rowId: "vambraces",
-    front: { anchor: [89, 239],  path: "M98,198 L130,200 L118,292 L78,288 Z" },
-    back:  { anchor: [599, 241], path: "M558,200 L590,198 L608,288 L568,292 Z" },
+    front: { anchor: [262, 666], path: "M236,548 L314,550 L292,786 L212,780 Z" },
+    back:  { anchor: [634, 666], path: "M582,550 L660,548 L684,780 L604,786 Z" },
   },
   {
     id: "left_lower_arm", label: "Left forearm", frontLabel: "Left forearm", backLabel: "Left forearm (back)", linkedSides: false, rowId: "vambraces",
-    front: { anchor: [282, 239], path: "M244,200 L276,198 L296,288 L256,292 Z" },
-    back:  { anchor: [403, 241], path: "M416,198 L448,200 L438,292 L398,288 Z" },
+    front: { anchor: [634, 666], path: "M582,550 L660,548 L684,780 L604,786 Z" },
+    back:  { anchor: [262, 666], path: "M236,548 L314,550 L292,786 L212,780 Z" },
   },
   {
     id: "right_upper_leg", label: "Right thigh", frontLabel: "Right thigh", backLabel: "Right thigh (back)", linkedSides: false, rowId: "tassets",
-    front: { anchor: [146, 347], path: "M136,248 L168,248 L172,426 L120,422 Z" },
-    back:  { anchor: [549, 348], path: "M526,248 L560,248 L578,422 L530,426 Z" },
+    front: { anchor: [366, 924], path: "M314,744 L436,744 L424,1104 L288,1096 Z" },
+    back:  { anchor: [530, 924], path: "M460,744 L582,744 L608,1096 L472,1104 Z" },
   },
   {
     id: "left_upper_leg", label: "Left thigh", frontLabel: "Left thigh", backLabel: "Left thigh (back)", linkedSides: false, rowId: "tassets",
-    front: { anchor: [230, 347], path: "M206,248 L240,248 L256,422 L204,426 Z" },
-    back:  { anchor: [456, 348], path: "M446,248 L480,248 L476,426 L428,422 Z" },
+    front: { anchor: [530, 924], path: "M460,744 L582,744 L608,1096 L472,1104 Z" },
+    back:  { anchor: [366, 924], path: "M314,744 L436,744 L424,1104 L288,1096 Z" },
   },
   {
     id: "right_lower_leg", label: "Right shin / calf", frontLabel: "Right shin", backLabel: "Right calf", linkedSides: false, rowId: "greaves",
-    front: { anchor: [129, 492], path: "M122,426 L164,428 L156,558 L114,556 Z" },
-    back:  { anchor: [560, 490], path: "M536,428 L578,426 L586,556 L544,558 Z" },
+    front: { anchor: [346, 1260], path: "M292,1108 L414,1112 L396,1414 L282,1410 Z" },
+    back:  { anchor: [550, 1260], path: "M482,1112 L604,1108 L614,1410 L500,1414 Z" },
   },
   {
     id: "left_lower_leg", label: "Left shin / calf", frontLabel: "Left shin", backLabel: "Left calf", linkedSides: false, rowId: "greaves",
-    front: { anchor: [245, 492], path: "M210,428 L252,426 L260,556 L218,558 Z" },
-    back:  { anchor: [448, 490], path: "M424,426 L466,428 L458,558 L416,556 Z" },
+    front: { anchor: [550, 1260], path: "M482,1112 L604,1108 L614,1410 L500,1414 Z" },
+    back:  { anchor: [346, 1260], path: "M292,1108 L414,1112 L396,1414 L282,1410 Z" },
   },
 ];
 
@@ -925,6 +941,11 @@ export function evaluatePreview(snapshot, previewState) {
     ratingSummary,
     staminaPenaltyTotal,
     mobilityBonusTotal,
+    bodyType: isDemo ? "human-male" : resolveBodyType(snapshot),
+    layeredFigures: buildLayeredFigureStack({
+      bodyType: isDemo ? "human-male" : resolveBodyType(snapshot),
+      rowOverrides: previewState?.rowOverrides || {},
+    }),
     useCrusaderArt: isDemo || isApprovedCrusaderAppearance({
       isDemo,
       race: snapshot?.race,
@@ -1093,4 +1114,20 @@ export const RULES_REFERENCE = Object.freeze({
   ],
 });
 
-export { INVENTORY_RULES, TURN_RULES, refuseReason, carryCapacity };
+export {
+  INVENTORY_RULES,
+  TURN_RULES,
+  refuseReason,
+  carryCapacity,
+  ARMORY_ASSET_BASE,
+  ARMORY_MANIFEST,
+  SUPPORTED_BODY_TYPES,
+  FIGURE_CANVAS,
+  BODY_OVERLAY_TRANSFORMS,
+  mapTierToManifestKey,
+  resolveBodyType,
+  resolveSlotTiersForSide,
+  buildLayeredFigureStack,
+  resolveRowIcon,
+  resolveRowItemArt,
+};

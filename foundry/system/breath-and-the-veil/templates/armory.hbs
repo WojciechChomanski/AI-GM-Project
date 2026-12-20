@@ -119,6 +119,18 @@
                 {{/each}}
               </select>
             </label>
+            {{#if itemArt}}
+            <div class="btv-item-preview" aria-label="{{label}} piece preview">
+              <figure class="btv-item-card">
+                <img src="{{itemArt.front}}" alt="{{label}} front" loading="lazy"/>
+                <figcaption>Front</figcaption>
+              </figure>
+              <figure class="btv-item-card">
+                <img src="{{itemArt.back}}" alt="{{label}} back" loading="lazy"/>
+                <figcaption>Back</figcaption>
+              </figure>
+            </div>
+            {{/if}}
             <p class="btv-slot-note">{{note}}</p>
           </div>
           {{/if}}
@@ -150,107 +162,184 @@
           <span>BACK</span>
         </div>
 
-        <div class="btv-parchment-frame">
-          {{#if useCrusaderArt}}
-          <img class="btv-parchment-art" src="systems/breath-and-the-veil/assets/armory/crusader-parchment.webp" alt="Front and back inked Crusader Knight figures" width="689" height="629"/>
+        <div class="btv-parchment-frame{{#if useLayeredArt}} has-layered-art{{else}} is-fallback{{/if}}">
+          {{#if useLayeredArt}}
+          <div class="btv-figures-grid" data-body-type="{{layeredFigures.bodyType}}" data-canvas-width="{{figureViewBox.width}}" data-canvas-height="{{figureViewBox.height}}">
+            <!-- FRONT FIGURE STACK (896x1540, origin 0,0, manifest order: base -> legs -> torso -> arms -> cap) -->
+            <div class="btv-figure-slot"><div class="btv-figure-stack" data-side="front" aria-label="Front figure">
+              {{#each layeredFigures.front}}
+              <img
+                class="btv-layer-img"
+                src="{{src}}"
+                alt="{{alt}}"
+                width="{{width}}"
+                height="{{height}}"
+                data-layer-slot="{{slot}}"
+                data-layer-tier="{{tierKey}}"
+              />
+              {{/each}}
+              <svg class="btv-overlay-svg" viewBox="0 0 896 1540" preserveAspectRatio="xMidYMid meet" aria-label="Front hit zone overlay">
+                <defs>
+                  <pattern id="btv-hatch-exposed-front" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="16" height="16" fill="rgba(182, 34, 28, 0.50)"/>
+                    <line x1="0" y1="0" x2="0" y2="16" stroke="rgba(90, 10, 8, 0.72)" stroke-width="4.5"/>
+                  </pattern>
+                  <pattern id="btv-hatch-bleed-front" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                    <rect width="14" height="14" fill="rgba(196, 36, 30, 0.58)"/>
+                    <line x1="0" y1="0" x2="0" y2="14" stroke="rgba(110, 12, 10, 0.8)" stroke-width="4"/>
+                  </pattern>
+                </defs>
+                <g class="btv-zones-layer"{{#if layeredFigures.overlayTransform}} transform="{{layeredFigures.overlayTransform}}"{{/if}}>
+                  {{#each overlayZones}}
+                  <path
+                    class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{frontGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
+                    d="{{frontPath}}"
+                    data-action="selectZone"
+                    data-zone-id="{{id}}"
+                    data-row-id="{{rowId}}"
+                    tabindex="0"
+                    role="button"
+                    aria-label="{{frontLabel}} (Front): {{frontTierLabel}}, HP {{hpValue}}/{{hpMax}}"
+                  >
+                    <title>{{frontLabel}} (Front): {{frontTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
+                  </path>
+                  {{/each}}
+                </g>
+                {{#if isStageCondition}}
+                <g class="btv-condition-layer"{{#if layeredFigures.overlayTransform}} transform="{{layeredFigures.overlayTransform}}"{{/if}}>
+                  {{#each conditionData.frontMarkers}}
+                  {{#if zonePath}}
+                  <path class="btv-cond-zone-fill" d="{{zonePath}}" fill="url(#btv-hatch-bleed-front)" stroke="#8b1b15" stroke-width="3.2"/>
+                  {{/if}}
+                  <line class="btv-leader-line" x1="{{ax}}" y1="{{ay}}" x2="{{lx}}" y2="{{ly}}" stroke="#e4bc62" stroke-width="4.4"/>
+                  <circle cx="{{ax}}" cy="{{ay}}" r="8" fill="#e4bc62" stroke="#18120c" stroke-width="3"/>
+                  {{#if (eq kind "bleeding")}}
+                  <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                    <circle r="30" fill="#18110d" stroke="#d4a23a" stroke-width="4"/>
+                    <path d="M0,-16 C8,-4 12,4 12,10 A12,12 0 1,1 -12,10 C-12,4 -8,-4 0,-16 Z" fill="#c92e26" stroke="#420907" stroke-width="2"/>
+                    <title>{{label}}</title>
+                  </g>
+                  {{else}}
+                  <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                    <polygon points="0,-20 20,0 0,20 -20,0" fill="#e0ad42" stroke="#18110d" stroke-width="4"/>
+                    <title>{{label}}</title>
+                  </g>
+                  {{/if}}
+                  {{/each}}
+                </g>
+                {{/if}}
+              </svg>
+            </div></div>
+
+            <!-- BACK FIGURE STACK (896x1540, origin 0,0, manifest order: base -> legs -> torso -> arms -> cap) -->
+            <div class="btv-figure-slot"><div class="btv-figure-stack" data-side="back" aria-label="Back figure">
+              {{#each layeredFigures.back}}
+              <img
+                class="btv-layer-img"
+                src="{{src}}"
+                alt="{{alt}}"
+                width="{{width}}"
+                height="{{height}}"
+                data-layer-slot="{{slot}}"
+                data-layer-tier="{{tierKey}}"
+              />
+              {{/each}}
+              <svg class="btv-overlay-svg" viewBox="0 0 896 1540" preserveAspectRatio="xMidYMid meet" aria-label="Back hit zone overlay">
+                <defs>
+                  <pattern id="btv-hatch-exposed-back" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="16" height="16" fill="rgba(182, 34, 28, 0.50)"/>
+                    <line x1="0" y1="0" x2="0" y2="16" stroke="rgba(90, 10, 8, 0.72)" stroke-width="4.5"/>
+                  </pattern>
+                  <pattern id="btv-hatch-bleed-back" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                    <rect width="14" height="14" fill="rgba(196, 36, 30, 0.58)"/>
+                    <line x1="0" y1="0" x2="0" y2="14" stroke="rgba(110, 12, 10, 0.8)" stroke-width="4"/>
+                  </pattern>
+                </defs>
+                <g class="btv-zones-layer"{{#if layeredFigures.overlayTransform}} transform="{{layeredFigures.overlayTransform}}"{{/if}}>
+                  {{#each overlayZones}}
+                  <path
+                    class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{backGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
+                    d="{{backPath}}"
+                    data-action="selectZone"
+                    data-zone-id="{{id}}"
+                    data-row-id="{{rowId}}"
+                    tabindex="0"
+                    role="button"
+                    aria-label="{{backLabel}} (Back): {{backTierLabel}}, HP {{hpValue}}/{{hpMax}}"
+                  >
+                    <title>{{backLabel}} (Back): {{backTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
+                  </path>
+                  {{/each}}
+                </g>
+                {{#if isStageCondition}}
+                <g class="btv-condition-layer"{{#if layeredFigures.overlayTransform}} transform="{{layeredFigures.overlayTransform}}"{{/if}}>
+                  {{#each conditionData.backMarkers}}
+                  {{#if zonePath}}
+                  <path class="btv-cond-zone-fill" d="{{zonePath}}" fill="url(#btv-hatch-bleed-back)" stroke="#8b1b15" stroke-width="3.2"/>
+                  {{/if}}
+                  <line class="btv-leader-line" x1="{{ax}}" y1="{{ay}}" x2="{{lx}}" y2="{{ly}}" stroke="#e4bc62" stroke-width="4.4"/>
+                  <circle cx="{{ax}}" cy="{{ay}}" r="8" fill="#e4bc62" stroke="#18120c" stroke-width="3"/>
+                  {{#if (eq kind "bleeding")}}
+                  <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                    <circle r="30" fill="#18110d" stroke="#d4a23a" stroke-width="4"/>
+                    <path d="M0,-16 C8,-4 12,4 12,10 A12,12 0 1,1 -12,10 C-12,4 -8,-4 0,-16 Z" fill="#c92e26" stroke="#420907" stroke-width="2"/>
+                    <title>{{label}}</title>
+                  </g>
+                  {{else}}
+                  <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
+                    <polygon points="0,-20 20,0 0,20 -20,0" fill="#e0ad42" stroke="#18110d" stroke-width="4"/>
+                    <title>{{label}}</title>
+                  </g>
+                  {{/if}}
+                  {{/each}}
+                </g>
+                {{/if}}
+              </svg>
+            </div></div>
+          </div>
           {{else}}
           <div class="btv-fallback-parchment">
             <div class="btv-fallback-caption">{{fallbackArtLabel}}</div>
-            <svg class="btv-fallback-svg" viewBox="0 0 689 629" role="img" aria-label="Anatomical front and back schematic">
-              <g fill="none" stroke="#3c2d1d" stroke-width="2" opacity="0.72">
-                <!-- Compass lines -->
-                <circle cx="344" cy="314" r="245" stroke-width="1" opacity="0.35"/>
-                <line x1="344" y1="30" x2="344" y2="598" stroke-width="1" opacity="0.25"/>
-                <line x1="60" y1="314" x2="628" y2="314" stroke-width="1" opacity="0.25"/>
-                <!-- Front silhouette -->
-                <ellipse cx="187" cy="40" rx="22" ry="27"/>
-                <path d="M168,68 L206,68 L212,92 L162,92 Z"/>
-                <path d="M144,93 L230,93 L226,240 L148,240 Z"/>
-                <path d="M144,96 L108,112 L80,288 L116,292 L134,198 L146,145"/>
-                <path d="M230,96 L266,112 L294,288 L258,292 L240,198 L228,145"/>
-                <path d="M148,240 L187,306 L168,425 L154,565 L114,565 L124,420 L132,285 Z"/>
-                <path d="M226,240 L187,306 L206,425 L220,565 L260,565 L250,420 L242,285 Z"/>
-                <!-- Back silhouette -->
-                <ellipse cx="503" cy="40" rx="22" ry="27"/>
-                <path d="M484,68 L522,68 L528,92 L478,92 Z"/>
-                <path d="M460,93 L546,93 L542,240 L464,240 Z"/>
-                <path d="M460,96 L424,112 L396,288 L432,292 L450,198 L462,145"/>
-                <path d="M546,96 L582,112 L610,288 L574,292 L556,198 L544,145"/>
-                <path d="M464,240 L503,306 L484,425 L470,565 L430,565 L440,420 L448,285 Z"/>
-                <path d="M542,240 L503,306 L522,425 L536,565 L576,565 L566,420 L558,285 Z"/>
-              </g>
-            </svg>
+            <div class="btv-figures-grid">
+              <div class="btv-figure-slot"><div class="btv-figure-stack" data-side="front">
+                <svg class="btv-overlay-svg" viewBox="0 0 896 1540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Front anatomical schematic">
+                  <g fill="none" stroke="#3c2d1d" stroke-width="4" opacity="0.72">
+                    <ellipse cx="448" cy="175" rx="72" ry="86"/>
+                    <path d="M404,262 L492,262 L504,312 L392,312 Z"/>
+                    <path d="M314,312 L582,312 L552,728 L344,728 Z"/>
+                    <path d="M314,318 L256,324 L212,780 L292,786 L318,546"/>
+                    <path d="M582,318 L640,324 L684,780 L604,786 L578,546"/>
+                    <path d="M344,728 L448,862 L424,1104 L396,1414 L282,1410 L288,1096 L314,744 Z"/>
+                    <path d="M552,728 L448,862 L472,1104 L500,1414 L614,1410 L608,1096 L582,744 Z"/>
+                  </g>
+                  <g class="btv-zones-layer">
+                    {{#each overlayZones}}
+                    <path class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{frontGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}" d="{{frontPath}}" data-action="selectZone" data-zone-id="{{id}}" data-row-id="{{rowId}}" tabindex="0" role="button" aria-label="{{frontLabel}} (Front): {{frontTierLabel}}, HP {{hpValue}}/{{hpMax}}"><title>{{frontLabel}} (Front): {{frontTierLabel}} · HP {{hpValue}}/{{hpMax}}</title></path>
+                    {{/each}}
+                  </g>
+                </svg>
+              </div></div>
+              <div class="btv-figure-slot"><div class="btv-figure-stack" data-side="back">
+                <svg class="btv-overlay-svg" viewBox="0 0 896 1540" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Back anatomical schematic">
+                  <g fill="none" stroke="#3c2d1d" stroke-width="4" opacity="0.72">
+                    <ellipse cx="448" cy="175" rx="72" ry="86"/>
+                    <path d="M404,262 L492,262 L504,312 L392,312 Z"/>
+                    <path d="M314,312 L582,312 L552,728 L344,728 Z"/>
+                    <path d="M314,318 L256,324 L212,780 L292,786 L318,546"/>
+                    <path d="M582,318 L640,324 L684,780 L604,786 L578,546"/>
+                    <path d="M344,728 L448,862 L424,1104 L396,1414 L282,1410 L288,1096 L314,744 Z"/>
+                    <path d="M552,728 L448,862 L472,1104 L500,1414 L614,1410 L608,1096 L582,744 Z"/>
+                  </g>
+                  <g class="btv-zones-layer">
+                    {{#each overlayZones}}
+                    <path class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{backGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}" d="{{backPath}}" data-action="selectZone" data-zone-id="{{id}}" data-row-id="{{rowId}}" tabindex="0" role="button" aria-label="{{backLabel}} (Back): {{backTierLabel}}, HP {{hpValue}}/{{hpMax}}"><title>{{backLabel}} (Back): {{backTierLabel}} · HP {{hpValue}}/{{hpMax}}</title></path>
+                    {{/each}}
+                  </g>
+                </svg>
+              </div></div>
+            </div>
           </div>
           {{/if}}
-
-          <!-- Registered Interactive SVG Overlay (689x629) -->
-          <svg class="btv-overlay-svg" viewBox="0 0 689 629" preserveAspectRatio="xMidYMid meet" aria-label="Hit zone overlay">
-            <defs>
-              <pattern id="btv-hatch-exposed" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <rect width="8" height="8" fill="rgba(182, 34, 28, 0.52)"/>
-                <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(90, 10, 8, 0.72)" stroke-width="2.4"/>
-              </pattern>
-              <pattern id="btv-hatch-bleed" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
-                <rect width="7" height="7" fill="rgba(196, 36, 30, 0.60)"/>
-                <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(110, 12, 10, 0.8)" stroke-width="2"/>
-              </pattern>
-            </defs>
-
-            <!-- Protection & interactive hit zones -->
-            <g class="btv-zones-layer">
-              {{#each overlayZones}}
-              <path
-                class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{frontGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
-                d="{{frontPath}}"
-                data-action="selectZone"
-                data-zone-id="{{id}}"
-                data-row-id="{{rowId}}"
-                tabindex="0"
-                role="button"
-                aria-label="{{frontLabel}} (Front): {{frontTierLabel}}, HP {{hpValue}}/{{hpMax}}"
-              >
-                <title>{{frontLabel}} (Front): {{frontTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
-              </path>
-              <path
-                class="btv-zone-shape {{#if ../isStageProtection}}is-prot group-{{backGroup}}{{else}}is-subtle{{/if}}{{#if selected}} is-selected{{/if}}"
-                d="{{backPath}}"
-                data-action="selectZone"
-                data-zone-id="{{id}}"
-                data-row-id="{{rowId}}"
-                tabindex="0"
-                role="button"
-                aria-label="{{backLabel}} (Back): {{backTierLabel}}, HP {{hpValue}}/{{hpMax}}"
-              >
-                <title>{{backLabel}} (Back): {{backTierLabel}} · HP {{hpValue}}/{{hpMax}}</title>
-              </path>
-              {{/each}}
-            </g>
-
-            <!-- Condition callout pins & leader lines -->
-            {{#if isStageCondition}}
-            <g class="btv-condition-layer">
-              {{#each conditionData.markers}}
-              {{#if zonePath}}
-              <path class="btv-cond-zone-fill" d="{{zonePath}}" fill="url(#btv-hatch-bleed)" stroke="#8b1b15" stroke-width="1.6"/>
-              {{/if}}
-              <line class="btv-leader-line" x1="{{ax}}" y1="{{ay}}" x2="{{lx}}" y2="{{ly}}" stroke="#e4bc62" stroke-width="2.2"/>
-              <circle cx="{{ax}}" cy="{{ay}}" r="4" fill="#e4bc62" stroke="#18120c" stroke-width="1.5"/>
-              {{#if (eq kind "bleeding")}}
-              <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
-                <circle r="15" fill="#18110d" stroke="#d4a23a" stroke-width="2"/>
-                <path d="M0,-8 C4,-2 6,2 6,5 A6,6 0 1,1 -6,5 C-6,2 -4,-2 0,-8 Z" fill="#c92e26" stroke="#420907" stroke-width="1"/>
-                <title>{{label}}</title>
-              </g>
-              {{else}}
-              <g transform="translate({{lx}}, {{ly}})" aria-label="{{label}}">
-                <polygon points="0,-10 10,0 0,10 -10,0" fill="#e0ad42" stroke="#18110d" stroke-width="2"/>
-                <title>{{label}}</title>
-              </g>
-              {{/if}}
-              {{/each}}
-            </g>
-            {{/if}}
-          </svg>
         </div>
 
         <!-- Bottom Legend Bar (keeps figure height stationary across tabs) -->
@@ -261,8 +350,17 @@
           <span class="btv-leg-item"><i class="btv-swatch sw-medium"></i> Medium</span>
           <span class="btv-leg-item"><i class="btv-swatch sw-heavy"></i> Heavy</span>
           {{else if isStageCondition}}
+          {{#if conditionData.hasBleeding}}
           <span class="btv-leg-item"><i class="btv-drop-ico"></i> Bleeding</span>
+          {{/if}}
+          {{#if conditionData.hasDamagedArmor}}
           <span class="btv-leg-item"><i class="btv-swatch sw-heavy"></i> Damaged armor</span>
+          {{/if}}
+          {{#unless conditionData.hasBleeding}}
+          {{#unless conditionData.hasDamagedArmor}}
+          <span class="btv-leg-hint">No active bleeding or damaged armor recorded.</span>
+          {{/unless}}
+          {{/unless}}
           {{else}}
           <span class="btv-leg-hint">Select any armor row or body region to inspect tiers and directional coverage.</span>
           {{/if}}

@@ -535,8 +535,85 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 48%, #775f44 0%, #4b3927 68%, #251b12 100%);
+  padding: 10px 14px;
+  background: #cbb083 url("../assets/armory/parchment.png") center / 100% 100% no-repeat;
   overflow: hidden;
+}
+
+.breath-armory .btv-figures-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  justify-items: stretch;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.breath-armory .btv-figure-slot {
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.breath-armory .btv-figure-stack {
+  position: relative;
+  aspect-ratio: 896 / 1540;
+  width: min(100cqw, calc(100cqh * 896 / 1540));
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.breath-armory .btv-layer-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  border: 0;
+}
+
+.breath-armory .btv-item-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.breath-armory .btv-item-card {
+  margin: 0;
+  padding: 4px;
+  background: rgba(16, 12, 9, 0.72);
+  border: 1px solid var(--brass-dim);
+  border-radius: 3px;
+  text-align: center;
+}
+
+.breath-armory .btv-item-card img {
+  width: 100%;
+  height: 68px;
+  object-fit: contain;
+  display: block;
+  border: 0;
+}
+
+.breath-armory .btv-item-card figcaption {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--ivory-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .breath-armory .btv-parchment-art {
@@ -608,7 +685,7 @@
   stroke-width: 1.5;
 }
 .breath-armory .btv-zone-shape.is-prot.group-exposed {
-  fill: url(#btv-hatch-exposed);
+  fill: rgba(182, 34, 28, 0.44);
   mix-blend-mode: normal;
   stroke: #8f1d17;
 }

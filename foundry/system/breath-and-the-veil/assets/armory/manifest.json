@@ -1,0 +1,311 @@
+{
+  "canvas": [
+    896,
+    1540
+  ],
+  "origin": [
+    0,
+    0
+  ],
+  "order": [
+    "base",
+    "legs",
+    "torso",
+    "arms",
+    "cap"
+  ],
+  "bodies": {
+    "human-male": {
+      "front": {
+        "base": "base/human-male-unarmored-front.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/human-male/human-male-light-light-legs-front.png",
+            "medium": "layers/human-male/human-male-medium-legs-front.png",
+            "heavy": "layers/human-male/human-male-heavy-legs-front.png"
+          },
+          "torso": {
+            "light-light": "layers/human-male/human-male-light-light-torso-front.png",
+            "medium": "layers/human-male/human-male-medium-torso-front.png",
+            "heavy": "layers/human-male/human-male-heavy-torso-front.png"
+          },
+          "arms": {
+            "light-light": "layers/human-male/human-male-light-light-arms-front.png",
+            "medium": "layers/human-male/human-male-medium-arms-front.png",
+            "heavy": "layers/human-male/human-male-heavy-arms-front.png"
+          },
+          "cap": {
+            "light-light": "layers/human-male/human-male-light-light-leather-cap-front.png"
+          }
+        }
+      },
+      "back": {
+        "base": "base/human-male-unarmored-back.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/human-male/human-male-light-light-legs-back.png",
+            "medium": "layers/human-male/human-male-medium-legs-back.png",
+            "heavy": "layers/human-male/human-male-heavy-legs-back.png"
+          },
+          "torso": {
+            "light-light": "layers/human-male/human-male-light-light-torso-back.png",
+            "medium": "layers/human-male/human-male-medium-torso-back.png",
+            "heavy": "layers/human-male/human-male-heavy-torso-back.png"
+          },
+          "arms": {
+            "light-light": "layers/human-male/human-male-light-light-arms-back.png",
+            "medium": "layers/human-male/human-male-medium-arms-back.png",
+            "heavy": "layers/human-male/human-male-heavy-arms-back.png"
+          },
+          "cap": {
+            "light-light": "layers/human-male/human-male-light-light-leather-cap-back.png"
+          }
+        }
+      }
+    },
+    "human-female": {
+      "front": {
+        "base": "base/human-female-unarmored-front.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/human-female/human-female-light-light-legs-front.png",
+            "medium": "layers/human-female/human-female-medium-legs-front.png",
+            "heavy": "layers/human-female/human-female-heavy-legs-front.png"
+          },
+          "torso": {
+            "light-light": "layers/human-female/human-female-light-light-torso-front.png",
+            "medium": "layers/human-female/human-female-medium-torso-front.png",
+            "heavy": "layers/human-female/human-female-heavy-torso-front.png"
+          },
+          "arms": {
+            "light-light": "layers/human-female/human-female-light-light-arms-front.png",
+            "medium": "layers/human-female/human-female-medium-arms-front.png",
+            "heavy": "layers/human-female/human-female-heavy-arms-front.png"
+          },
+          "cap": {
+            "light-light": "layers/human-female/human-female-light-light-leather-cap-front.png"
+          }
+        }
+      },
+      "back": {
+        "base": "base/human-female-unarmored-back.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/human-female/human-female-light-light-legs-back.png",
+            "medium": "layers/human-female/human-female-medium-legs-back.png",
+            "heavy": "layers/human-female/human-female-heavy-legs-back.png"
+          },
+          "torso": {
+            "light-light": "layers/human-female/human-female-light-light-torso-back.png",
+            "medium": "layers/human-female/human-female-medium-torso-back.png",
+            "heavy": "layers/human-female/human-female-heavy-torso-back.png"
+          },
+          "arms": {
+            "light-light": "layers/human-female/human-female-light-light-arms-back.png",
+            "medium": "layers/human-female/human-female-medium-arms-back.png",
+            "heavy": "layers/human-female/human-female-heavy-arms-back.png"
+          },
+          "cap": {
+            "light-light": "layers/human-female/human-female-light-light-leather-cap-back.png"
+          }
+        }
+      }
+    },
+    "dwarf-male": {
+      "front": {
+        "base": "base/dwarf-male-unarmored-front.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-legs-front.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-legs-front.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-legs-front.png"
+          },
+          "torso": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-torso-front.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-torso-front.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-torso-front.png"
+          },
+          "arms": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-arms-front.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-arms-front.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-arms-front.png"
+          },
+          "cap": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-leather-cap-front.png"
+          }
+        }
+      },
+      "back": {
+        "base": "base/dwarf-male-unarmored-back.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-legs-back.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-legs-back.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-legs-back.png"
+          },
+          "torso": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-torso-back.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-torso-back.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-torso-back.png"
+          },
+          "arms": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-arms-back.png",
+            "medium": "layers/dwarf-male/dwarf-male-medium-arms-back.png",
+            "heavy": "layers/dwarf-male/dwarf-male-heavy-arms-back.png"
+          },
+          "cap": {
+            "light-light": "layers/dwarf-male/dwarf-male-light-light-leather-cap-back.png"
+          }
+        }
+      }
+    },
+    "elf-male": {
+      "front": {
+        "base": "base/elf-male-unarmored-front.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/elf-male/elf-male-light-light-legs-front.png",
+            "medium": "layers/elf-male/elf-male-medium-legs-front.png",
+            "heavy": "layers/elf-male/elf-male-heavy-legs-front.png"
+          },
+          "torso": {
+            "light-light": "layers/elf-male/elf-male-light-light-torso-front.png",
+            "medium": "layers/elf-male/elf-male-medium-torso-front.png",
+            "heavy": "layers/elf-male/elf-male-heavy-torso-front.png"
+          },
+          "arms": {
+            "light-light": "layers/elf-male/elf-male-light-light-arms-front.png",
+            "medium": "layers/elf-male/elf-male-medium-arms-front.png",
+            "heavy": "layers/elf-male/elf-male-heavy-arms-front.png"
+          },
+          "cap": {
+            "light-light": "layers/elf-male/elf-male-light-light-leather-cap-front.png"
+          }
+        }
+      },
+      "back": {
+        "base": "base/elf-male-unarmored-back.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/elf-male/elf-male-light-light-legs-back.png",
+            "medium": "layers/elf-male/elf-male-medium-legs-back.png",
+            "heavy": "layers/elf-male/elf-male-heavy-legs-back.png"
+          },
+          "torso": {
+            "light-light": "layers/elf-male/elf-male-light-light-torso-back.png",
+            "medium": "layers/elf-male/elf-male-medium-torso-back.png",
+            "heavy": "layers/elf-male/elf-male-heavy-torso-back.png"
+          },
+          "arms": {
+            "light-light": "layers/elf-male/elf-male-light-light-arms-back.png",
+            "medium": "layers/elf-male/elf-male-medium-arms-back.png",
+            "heavy": "layers/elf-male/elf-male-heavy-arms-back.png"
+          },
+          "cap": {
+            "light-light": "layers/elf-male/elf-male-light-light-leather-cap-back.png"
+          }
+        }
+      }
+    },
+    "elf-female": {
+      "front": {
+        "base": "base/elf-female-unarmored-front.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/elf-female/elf-female-light-light-legs-front.png",
+            "medium": "layers/elf-female/elf-female-medium-legs-front.png",
+            "heavy": "layers/elf-female/elf-female-heavy-legs-front.png"
+          },
+          "torso": {
+            "light-light": "layers/elf-female/elf-female-light-light-torso-front.png",
+            "medium": "layers/elf-female/elf-female-medium-torso-front.png",
+            "heavy": "layers/elf-female/elf-female-heavy-torso-front.png"
+          },
+          "arms": {
+            "light-light": "layers/elf-female/elf-female-light-light-arms-front.png",
+            "medium": "layers/elf-female/elf-female-medium-arms-front.png",
+            "heavy": "layers/elf-female/elf-female-heavy-arms-front.png"
+          },
+          "cap": {
+            "light-light": "layers/elf-female/elf-female-light-light-leather-cap-front.png"
+          }
+        }
+      },
+      "back": {
+        "base": "base/elf-female-unarmored-back.png",
+        "layers": {
+          "legs": {
+            "light-light": "layers/elf-female/elf-female-light-light-legs-back.png",
+            "medium": "layers/elf-female/elf-female-medium-legs-back.png",
+            "heavy": "layers/elf-female/elf-female-heavy-legs-back.png"
+          },
+          "torso": {
+            "light-light": "layers/elf-female/elf-female-light-light-torso-back.png",
+            "medium": "layers/elf-female/elf-female-medium-torso-back.png",
+            "heavy": "layers/elf-female/elf-female-heavy-torso-back.png"
+          },
+          "arms": {
+            "light-light": "layers/elf-female/elf-female-light-light-arms-back.png",
+            "medium": "layers/elf-female/elf-female-medium-arms-back.png",
+            "heavy": "layers/elf-female/elf-female-heavy-arms-back.png"
+          },
+          "cap": {
+            "light-light": "layers/elf-female/elf-female-light-light-leather-cap-back.png"
+          }
+        }
+      }
+    }
+  },
+  "items": {
+    "light-light-legs": {
+      "front": "items/light-light-legs-front.png",
+      "back": "items/light-light-legs-back.png",
+      "icon": "icons/light-light-legs-icon.png"
+    },
+    "medium-legs": {
+      "front": "items/medium-legs-front.png",
+      "back": "items/medium-legs-back.png",
+      "icon": "icons/medium-legs-icon.png"
+    },
+    "heavy-legs": {
+      "front": "items/heavy-legs-front.png",
+      "back": "items/heavy-legs-back.png",
+      "icon": "icons/heavy-legs-icon.png"
+    },
+    "light-light-torso": {
+      "front": "items/light-light-torso-front.png",
+      "back": "items/light-light-torso-back.png",
+      "icon": "icons/light-light-torso-icon.png"
+    },
+    "medium-torso": {
+      "front": "items/medium-torso-front.png",
+      "back": "items/medium-torso-back.png",
+      "icon": "icons/medium-torso-icon.png"
+    },
+    "heavy-torso": {
+      "front": "items/heavy-torso-front.png",
+      "back": "items/heavy-torso-back.png",
+      "icon": "icons/heavy-torso-icon.png"
+    },
+    "light-light-arms": {
+      "front": "items/light-light-arms-front.png",
+      "back": "items/light-light-arms-back.png",
+      "icon": "icons/light-light-arms-icon.png"
+    },
+    "medium-arms": {
+      "front": "items/medium-arms-front.png",
+      "back": "items/medium-arms-back.png",
+      "icon": "icons/medium-arms-icon.png"
+    },
+    "heavy-arms": {
+      "front": "items/heavy-arms-front.png",
+      "back": "items/heavy-arms-back.png",
+      "icon": "icons/heavy-arms-icon.png"
+    },
+    "light-light-leather-cap": {
+      "front": "items/light-light-leather-cap-front.png",
+      "back": "items/light-light-leather-cap-back.png",
+      "icon": "icons/light-light-leather-cap-icon.png"
+    }
+  }
+}
