@@ -18,8 +18,13 @@
 //             attack and defence like the engine's "- pain"; crippled arm = no two-hand grip and -20% parry
 //             (rules/combat_rules.json aimed_attack.cripple_rules).
 //
+//   crits     (rules/combat_rules.json critical_hit_threshold / critical_miss_threshold, owner's crit design):
+//             a natural 95+ that also hits multiplies the raw damage before armour by the weapon's size tier.
+//             A natural 5 or lower on either roll is a critical miss and opens one free riposte for the opponent.
+//             scripts/combat_engine.py has no crits; its parity tests pass { crits: false }.
+//
 // Not modelled here (see docs/scenes/Combat_Test_Knight_vs_Bandits.md "Gaps"): mastery and perks, the engine's hidden
-// mental-strain penalty (a hidden stat, never read), bleeding, durability wear, crits, crippled-leg mobility/charge.
+// mental-strain penalty (a hidden stat, never read), bleeding, durability wear, crippled-leg mobility/charge.
 // Hidden stats are never read or written. Breath (passive, GM-only) is never computed or shown here.
 
 // rules/stances.json (generic stances, used when a weapon has no guard set)
@@ -380,16 +385,73 @@ export function consumeCond(conds, type) {
   return total;
 }
 
+// --- critical hits, critical misses, riposte (owner's crit design) ------------------------------------------------
+export const CRIT_RULES = {
+  critical_hit_threshold: 95,     // rules/combat_rules.json critical_hit_threshold
+  critical_miss_threshold: 5,     // rules/combat_rules.json critical_miss_threshold
+  riposte_defense_penalty: 20,    // owner: the fumbler defends against the riposte at -20
+  multipliers: { small: 1.25, one_hand: 1.5, hand_and_half: 1.75, two_hand: 2, large: 2, ranged: 1.5, default: 1.5 },
+};
+export const CRIT_TIERS = Object.keys(CRIT_RULES.multipliers);
+const CRIT_TIER_BY_TYPE = {
+  dagger: "small",
+  "1H_sword": "one_hand", shortsword: "one_hand", sword: "one_hand", "1H_axe": "one_hand", "1H_blunt": "one_hand",
+  thrown: "one_hand",
+  "2H_sword": "two_hand", "2H_axe": "two_hand", "2H_hammer": "two_hand", polearm: "two_hand", staff: "two_hand",
+  ranged: "ranged", gunpowder: "ranged",
+};
+const CRIT_SMALL_IDS = ["throwing_knife"];   // typed "thrown" in rules/weapons.json, light tier in the crit design
+
+const CRIT_TIER_NAMES = { small: "Light", one_hand: "One-handed", hand_and_half: "Hand-and-a-half",
+  two_hand: "Two-handed", large: "Large", ranged: "Ranged", default: "Standard" };
+
+/** A natural d100 of 5 or lower. 0 or a missing roll is no roll at all. */
+export function isFumble(roll) {
+  const n = asInt(roll);
+  return n >= 1 && n <= CRIT_RULES.critical_miss_threshold;
+}
+
+/** A natural 95+ is a critical hit only when the attack also hits. */
+export function isCritical(roll, hit) {
+  return !!hit && asInt(roll) >= CRIT_RULES.critical_hit_threshold;
+}
+
+/** The crit tier of a weapon: { tier, multiplier }. size_class "large" wins over the type. twoHanded is the grip
+ *  from usesTwoHandGuards. A disarmed fighter's punch counts as the light tier. */
+export function critTier(weapon, { twoHanded = false, disarmed = false } = {}) {
+  const w = weapon || {};
+  const type = String(w.weapon_type || w.type || "");
+  let tier;
+  if (disarmed) tier = "small";
+  else if (String(w.size_class || "").toLowerCase() === "large") tier = "large";
+  else if (w.two_hand_guard_set) tier = twoHanded ? "hand_and_half" : "one_hand";
+  else if (CRIT_SMALL_IDS.includes(w.source_id)) tier = "small";
+  else tier = Object.hasOwn(CRIT_TIER_BY_TYPE, type) ? CRIT_TIER_BY_TYPE[type] : "default";
+  return { tier, multiplier: CRIT_RULES.multipliers[tier] };
+}
+
+/** Raw damage x multiplier, rounded once, halves to even. */
+export function critDamage(raw, multiplier) {
+  return raw > 0 ? roundHalfEven(raw * multiplier) : raw;
+}
+
+/** Who may riposte after an exchange: "defender" (the attacker fumbled), "attacker" (the defender fumbled) or "".
+ *  Both fumbling cancel out; a fumble inside a riposte opens nothing. */
+export function riposteSide({ attackFumble = false, defenseFumble = false, riposte = false } = {}) {
+  if (riposte || !!attackFumble === !!defenseFumble) return "";
+  return attackFumble ? "defender" : "attacker";
+}
+
 /**
  * One melee attack. Plain numbers in, plain numbers out.
  * attacker: { weaponSkill, dexterity, weapon (item.system), guard (guardInfo), twoHanded, maneuver (null | "auto" |
  *             name), conditions [], disarmed, pain }
  * defender: { dexterity, guard (guardInfo), defense ("parry"|"block"|"dodge"), shieldEquipped, blockMultiplier,
  *             hasWeapon, armor: [{rating, coverage}], conditions [], disarmed, pain, armCrippled }
- * rolls: { attack, defense, disarm } (1..100); options: { aimedZone, damageType, modifier, trigger }
+ * rolls: { attack, defense, disarm } (1..100); options: { aimedZone, damageType, modifier, trigger, riposte, crits }
  */
 export function resolveAttack(attacker, defender, rolls, { aimedZone = null, damageType = null, modifier = 0,
-  trigger = "always", hitSide = "front" } = {}) {
+  trigger = "always", hitSide = "front", riposte = false, crits = true } = {}) {
   const w = attacker.weapon || {};
   const ag = attacker.guard || guardInfo(w, "neutral");
   const dg = defender.guard || guardInfo({}, "neutral");
@@ -435,12 +497,19 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   if (shieldCounts) def = Math.trunc(def * blockMult);
   const parryCrippled = defense === "parry" && !!defender.armCrippled;
   if (parryCrippled) def = Math.trunc(def * PAIN_RULES.crippled_arm_parry_mult);
+  const ripostePen = riposte ? CRIT_RULES.riposte_defense_penalty : 0;   // last, so it is always exactly -20
+  def -= ripostePen;
+
+  // critical misses need an opposed roll: an undefended blow on a collapsed fighter has none
+  const opposed = crits && !defender.collapsed;
+  const attackFumble = opposed && isFumble(rolls.attack);
+  const defenseFumble = opposed && isFumble(rolls.defense);
 
   const ap = weaponArmorPiercing(w);
   const attackerStamina = Math.max(0, asInt(w.stamina_cost) + asInt(fx.stamina_cost_modifier) + ag.stamina.offensive);
   const defenderStamina = Math.max(0, COMBAT_RULES.defense_stamina[defense] + dg.stamina.defensive);
   const out = {
-    hit: atk >= def, hitSide: side, attackRoll: asInt(rolls.attack), attackTotal: atk, defenseRoll: asInt(rolls.defense),
+    hit: !attackFumble && atk >= def, hitSide: side, attackRoll: asInt(rolls.attack), attackTotal: atk, defenseRoll: asInt(rolls.defense),
     defenseTotal: def, defense, blockMultiplier: blockMult, aimedZone: aimedZone || null, aimedPenalty: aimPen,
     modifier: mod, attackerGuard: ag.id, defenderGuard: dg.id, armorPiercing: ap,
     attackerStamina, defenderStamina, damageType: null, rawDamage: 0, armor: 0, damage: 0, zones: {}, zone: null,
@@ -448,11 +517,14 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
     armPenalty: armPen, legPenalty: legPen, unbalanced, counterDefense: counter, shieldStripped: !!stripped,
     parryCrippled, disarmRoll: null, defenderDisarmed: false, effects: [],
     attackerConditions: aConds, defenderConditions: dConds,
+    crit: false, critTier: null, critMultiplier: 1, baseRawDamage: 0,
+    attackFumble, defenseFumble, riposteFor: riposteSide({ attackFumble, defenseFumble, riposte }),
+    riposte: !!riposte, ripostePenalty: ripostePen,
   };
   if (defender.collapsed) {   // a collapsed fighter makes no active defence: an undefended blow
     Object.assign(out, { hit: true, defense: "none", defenseRoll: 0, defenseTotal: 0, defenderStamina: 0,
       blockMultiplier: 1, counterDefense: 0, parryCrippled: false, unbalanced: 0, legPenalty: 0, defenderPain: 0,
-      shieldStripped: false, defenderCollapsed: true,
+      shieldStripped: false, defenderCollapsed: true, ripostePenalty: 0,
       defenderConditions: (defender.conditions || []).map((c) => ({ ...c })) });
   }
   if (!out.hit) return out;
@@ -464,6 +536,12 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   const raw = rawArmor(armor, dtype, zone, side);
   let dmg = asInt(w.base_damage) + typeDamageMod(dtype, raw) + asInt(fx.damage_bonus);
   if (attacker.disarmed) { dmg = 2; dtype = "blunt"; }               // combat_engine: a disarmed fighter punches
+  out.baseRawDamage = dmg;
+  if (crits && isCritical(rolls.attack, out.hit)) {                  // before armour; armour itself is untouched
+    const { tier, multiplier } = critTier(w, { twoHanded: !!attacker.twoHanded, disarmed: !!attacker.disarmed });
+    Object.assign(out, { crit: true, critTier: tier, critMultiplier: multiplier });
+    dmg = critDamage(dmg, multiplier);
+  }
   const protection = effectiveArmor(armor, dtype, zone, ap, bypass, side);
   out.zone = zone;
   out.damageType = dtype;
@@ -532,15 +610,22 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
     `<h3>${e(attacker)} \u2192 ${e(defender)}</h3>`,
     `<p class="line">${e(weapon)} &middot; ${e(attackerGuard)}${r.hitSide === "back" ? ` &middot; ${e(L.back || "Back")}` : ""}${r.aimedZone ? ` &middot; ${e(L.aimed)}: ${e(zl(r.aimedZone))} (\u2212${r.aimedPenalty})` : ""}${r.modifier ? ` &middot; ${r.modifier > 0 ? "+" : "\u2212"}${Math.abs(r.modifier)}` : ""}</p>`,
   ];
+  const fill = (s, v) => String(s).replace(/\{(\w+)\}/g, (all, k) => (k in v ? String(v[k]) : all));
+  if (r.riposte) lines.push(`<p class="line riposte"><b>${e(fill(L.riposte || "Riposte (free, defender \u2212{value})", { value: r.ripostePenalty }))}</b></p>`);
   if (r.maneuver) lines.push(`<p class="line maneuver">${e(L.maneuver || "Maneuver")}: <b>${e(r.maneuver)}</b></p>`);
   else if (r.maneuverNote && r.maneuverNote !== "none" && L.note?.[r.maneuverNote]) {
     lines.push(`<p class="line maneuver muted">${e(L.note[r.maneuverNote])}</p>`);
   }
   lines.push(`<p class="line">${e(L.attack)}: ${r.attackRoll} \u2192 <b>${r.attackTotal}</b>${minus(L.pain || "pain", r.attackerPain)}${minus(L.armHurt || "arm", r.armPenalty)}</p>`);
   if (r.defense === "none" || r.defenderCollapsed) lines.push(`<p class="line">${e(L.none || "Defence: none (collapsed)")}</p>`);
-  else lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
+  else lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${minus(L.ripostePen || "riposte", r.ripostePenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
   if (r.hit) {
     const where = !r.aimedZone && r.zone ? ` &middot; ${e(zl(r.zone))}` : "";
+    if (r.crit) {
+      const mult = Number.isInteger(r.critMultiplier) ? r.critMultiplier.toFixed(1) : String(r.critMultiplier);
+      const tier = L.critTier?.[r.critTier] || CRIT_TIER_NAMES[r.critTier] || r.critTier;
+      lines.push(`<p class="line crit"><b>${e(fill(L.crit || "Critical hit \u00d7{mult} ({tier})", { mult, tier }))}</b>: ${r.baseRawDamage} \u2192 ${r.rawDamage}</p>`);
+    }
     lines.push(`<p class="outcome hit">${e(L.hit)}: <b>${r.damage}</b> ${e(L.damage)} (${e(L[r.damageType] || r.damageType)}; ${r.rawDamage} \u2212 ${e(L.armor)} ${r.armor}${r.armorPiercing ? `, ${e(L.ap)} ${r.armorPiercing}` : ""})${where}</p>`);
     if (zones) lines.push(`<p class="line zones">${zones}</p>`);
     const fx = (r.effects || []).map((f) => String(L.fx?.[f.id] || f.id)
@@ -548,6 +633,14 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
     if (fx.length) lines.push(`<p class="line effects">${fx.map(e).join(" &middot; ")}</p>`);
   } else {
     lines.push(`<p class="outcome miss">${e(L.miss)}</p>`);
+  }
+  if (r.attackFumble || r.defenseFumble) {
+    const who = [r.attackFumble ? attacker : "", r.defenseFumble ? defender : ""].filter(Boolean).join(", ");
+    const text = r.riposteFor ? (L.fumbleOpen || "Critical miss: riposte opened") : (L.fumble || "Critical miss: no riposte");
+    const taker = r.riposteFor === "defender" ? defender : attacker;
+    const detail = fill(L.fumbledBy || "{name} fumbled", { name: who })
+      + (r.riposteFor ? `, ${fill(L.riposteFor || "{name} may riposte", { name: taker })}` : "");
+    lines.push(`<p class="line fumble"><b>${e(text)}</b> (${e(detail)})</p>`);
   }
   return `<div class="breath-combat ${r.hit ? "hit" : "miss"}">${lines.join("")}</div>`;
 }

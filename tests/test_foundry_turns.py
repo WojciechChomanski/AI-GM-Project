@@ -61,6 +61,7 @@ def _node(js, payload):
     return json.loads(run.stdout)
 
 
+# crits: false in the parity call below - the Python engine has no crits
 CASES = [
     # weapon, two hands?, guard, maneuver, trigger, aimed zone, defender armour, defender conditions, dice
     ("longsword", True, "half_sword", "Half-Sword Thrust", "always", None, ["Heavy_Medium"], [], [90, 10]),
@@ -120,7 +121,7 @@ def test_foundry_maneuvers_match_python_engine(built):
           "  {dexterity: 30, guard: dg, defense: c.dfn.toLowerCase(), shieldEquipped: true, blockMultiplier: 1.1,"
           "   hasWeapon: true, armor: c.arm.map(t => IN.armor[t + '.standard']), conditions: c.dc},"
           "  {attack: c.dice[0], defense: c.dice[1], disarm: c.dice[2]},"
-          "  {aimedZone: c.aim, trigger: c.trig}); })))") % json.dumps("file://" + RULES_MJS)
+          "  {aimedZone: c.aim, trigger: c.trig, crits: false}); })))") % json.dumps("file://" + RULES_MJS)
     got = _node(js, {"cases": cases, "weapons": built["weapons"], "armor": built["armor"]})
     used = set()
     for c, r in zip(cases, got):
