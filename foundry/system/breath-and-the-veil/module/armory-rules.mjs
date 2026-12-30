@@ -1,6 +1,7 @@
 // Breath and the Veil — Armory preview rules & state engine (pure ES module, no Foundry globals).
 // Read-only with respect to actors, items, combat and world data. Hidden stats are never read or emitted.
 
+import { durabilitySummary, fmtDur } from "./durability-rules.mjs";
 import { BASE_ZONES, ZONE_IDS, VITAL_ZONES, COLLAPSE_ZONES_AT_ZERO, zonesAtZero, sumZones, isHiddenStat } from "./character.mjs";
 import {
   evaluate as evaluateInventory,
@@ -507,6 +508,21 @@ export function buildActorSnapshot(actor) {
       kind: "damaged",
     }));
 
+  // Durability v1: per-zone armour condition and weapon / shield durability of worn gear (visible numbers only).
+  const durabilityZones = [];
+  for (const a of wornArmors) {
+    const d = durabilitySummary({ type: "armor", system: a.raw?.system || a.raw || {} });
+    for (const z of d.zones) {
+      durabilityZones.push({ item: a.name, zone: z.zone, value: fmtDur(z.value), max: fmtDur(z.max), marks: z.marks,
+        band: z.band, broken: z.broken, destroyed: z.destroyed });
+    }
+  }
+  const gearDurability = physicalItems
+    .filter((i) => i.location === "body" && (i.type === "weapon" || (i.type === "gear" && (i.raw?.system?.rules?.item_kind === "shield"))))
+    .map((i) => ({ item: i.name, d: durabilitySummary({ type: i.type, system: i.raw?.system || {} }) }))
+    .filter((x) => x.d)
+    .map((x) => ({ item: x.item, value: fmtDur(x.d.value), max: fmtDur(x.d.max), marks: x.d.marks, broken: x.d.broken, destroyed: x.d.destroyed }));
+
   // Derive per-zone directional coverage from actual worn armors using the combat directional rule.
   const zoneCoverage = {};
   for (const zId of ZONE_IDS) {
@@ -583,6 +599,8 @@ export function buildActorSnapshot(actor) {
     conditions: {
       injuries,
       equipmentDamage,
+      durabilityZones,
+      gearDurability,
       pain: pain.pain,
       armCrippled: pain.armCrippled,
       legCrippled: pain.legCrippled,

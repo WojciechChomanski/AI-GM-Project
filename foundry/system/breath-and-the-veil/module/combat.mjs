@@ -15,6 +15,8 @@ import {
 } from "./turn.mjs";
 import { isShield, locationOf } from "./inventory.mjs";
 import { ZONE_IDS, zonesAtZero } from "./character.mjs";
+import { armorZoneState, wornWeaponSystem, shieldBroken, wearReport, applyWearToItem } from "./durability-rules.mjs";
+import { armorCovers } from "./combat-rules.mjs";
 
 const ID = "breath-and-the-veil";
 const L = (key, data) => (data ? game.i18n.format(`BREATH.Fight.${key}`, data) : game.i18n.localize(`BREATH.Fight.${key}`));
@@ -32,6 +34,16 @@ export function shieldInHand(actor) {
   return actor.items.find((i) => i.type === "gear" && isShield(i) && locationOf(i) === "body") || null;
 }
 
+/** A shield at 0 durability is broken and cannot block (it still hangs on the arm). */
+export function shieldUsable(actor) {
+  const s = shieldInHand(actor);
+  return s && !shieldBroken(s.system) ? s : null;
+}
+
+export function wornArmorItems(actor) {
+  return actor.items.filter((i) => i.type === "armor" && locationOf(i) === "body");
+}
+
 export function wornArmor(actor) {
   return actor.items.filter((i) => i.type === "armor" && locationOf(i) === "body")
     .map((i) => ({
@@ -39,6 +51,7 @@ export function wornArmor(actor) {
       coverage: i.system.coverage,
       coverage_sides: i.system.coverage_sides,
       direction: i.system.direction,
+      zoneDurability: armorZoneState(i.system),   // durability v1: per-zone condition (lazy from old data)
     }));
 }
 
@@ -48,7 +61,7 @@ export function painOf(actor) {
 }
 
 function gripOpts(actor, weapon) {
-  return { twoHanded: usesTwoHandGuards(weapon?.system, { shieldEquipped: !!shieldInHand(actor),
+  return { twoHanded: usesTwoHandGuards(weapon?.system, { shieldEquipped: !!shieldUsable(actor),
     grip: actor.system?.combat?.grip, armCrippled: painOf(actor).armCrippled }) };
 }
 
@@ -148,6 +161,16 @@ export async function drawWeapon(actor, itemId) {
   }
 }
 
+/** Durability v1: write the wear entries of these items (each entry once, on the current state). */
+export async function applyWear(actor, entries) {
+  if (!actor || !Array.isArray(entries) || !entries.length) return;
+  for (const item of actor.items) {
+    if (!entries.some((e) => e.id === item.id)) continue;
+    const { update } = applyWearToItem(item, entries);
+    if (update) await item.update(update);
+  }
+}
+
 // --- the attack --------------------------------------------------------------------------------------------------
 function targetActor() {
   const t = [...(game.user?.targets || [])][0];
@@ -198,7 +221,7 @@ async function askAttack(actor, weapon, { riposte = false } = {}) {
 /** Apply a resolved attack to the defender: zone damage, the defence stamina (may go below 0), the maneuver
  *  conditions, disarm, the defence used (for "after parry / block / dodge" maneuvers), the over-limit check. */
 export async function applyHit(defender, { zones = {}, defenderStamina = 0, defenderConditions = null,
-  defenderDisarmed = false, defense = "", damageType = null } = {}) {
+  defenderDisarmed = false, defense = "", damageType = null, wear = null } = {}) {
   const patch = {};
   for (const [z, d] of Object.entries(zones || {})) {
     const cur = Number(defender.system.resources.zones?.[z]?.value || 0);
@@ -217,6 +240,7 @@ export async function applyHit(defender, { zones = {}, defenderStamina = 0, defe
   if (Array.isArray(defenderConditions)) await defender.setFlag(ID, "conditions", defenderConditions);
   if (defenderDisarmed) await defender.setFlag(ID, "disarmed", true);
   if (defense) await defender.setFlag(ID, "lastDefense", defense);
+  await applyWear(defender, wear?.defender);
   await updateExhaustion(defender);
   await syncMarkers(defender);
 }
@@ -230,6 +254,7 @@ function chatLabels() {
     parryCrippled: L("ParryCrippled"), none: L("NoDefense"),
     crit: L("Crit"), fumbleOpen: L("FumbleOpen"), fumble: L("Fumble"), fumbledBy: L("FumbledBy"),
     riposteFor: L("RiposteFor"), riposte: L("Riposte"), ripostePen: L("RipostePen"),
+    wear: L("Wear"), wearMark: L("WearMark"), wearBroken: L("WearBroken"), wearDestroyed: L("WearDestroyed"),
     critTier: Object.fromEntries(CRIT_TIERS.map((k) => [k, L(`CritTier.${k}`)])),
     fx: Object.fromEntries(FX_IDS.map((k) => [k, L(`Fx.${k}`)])),
     note: Object.fromEntries(NOTE_IDS.map((k) => [k, L(`Note.${k}`)])) };
@@ -259,7 +284,8 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
 
   const foe = tgt.actor;
   const foeWeapon = weaponInHand(foe);
-  const foeShield = shieldInHand(foe);
+  const foeShield = shieldUsable(foe);
+  const foeShieldItem = shieldInHand(foe);
   const aGuard = currentGuard(actor);
   const dGuard = currentGuard(foe);
   const aPain = painOf(actor);
@@ -271,7 +297,7 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
   const rX = await new Roll(`1d${COMBAT_RULES.die}`).evaluate();   // only read by a maneuver with a disarm chance
   const res = resolveAttack(
     { weaponSkill: actor.system.attributes.weapon_skill?.value, dexterity: actor.system.attributes.dexterity?.value,
-      weapon: weapon.system, guard: aGuard, twoHanded: gripOpts(actor, weapon).twoHanded,
+      weapon: wornWeaponSystem(weapon.system), guard: aGuard, twoHanded: gripOpts(actor, weapon).twoHanded,
       maneuver: access && form.maneuver ? form.maneuver : null, noCommonManeuvers: !access, conditions: conditionsOf(actor),
       disarmed: !!actor.getFlag(ID, "disarmed"), pain: aPain.pain },
     { dexterity: foe.system.attributes.dexterity?.value, guard: dGuard, defense: foe.system.combat?.defense,
@@ -285,6 +311,15 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
       trigger: lastDefense ? `after_${lastDefense}` : "always" },
   );
   res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.zone || res.aimedZone) : {};
+
+  // durability v1: computed once, here, from the state before the exchange; applied below / by the GM button
+  const attackerArmed = !actor.getFlag(ID, "disarmed");
+  res.wear = wearReport(res, {
+    attackerWeapon: attackerArmed ? weapon : null,
+    defenderWeapon: foeWeapon && !foe.getFlag(ID, "disarmed") ? foeWeapon : null,
+    defenderShield: foeShieldItem,
+    defenderArmor: wornArmorItems(foe),
+  }, { covers: armorCovers });
 
   const canApply = foe.isOwner;
   const foeName = tgt.token.name || foe.name;
@@ -303,8 +338,13 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
   const data = { target: foe.uuid, hit: res.hit, damage: res.damage, zones: res.zones, damageType: res.damageType,
     defenderStamina: res.defenderStamina, defenderConditions: res.defenderConditions,
     defenderDisarmed: res.defenderDisarmed, defense: res.defense, maneuver: res.maneuver, applied: !!canApply,
-    crit: res.crit, riposte: res.riposte };
+    crit: res.crit, riposte: res.riposte, wear: res.wear, attacker: actor.uuid, attackerWearApplied: false };
   if (canApply) await applyHit(foe, data);
+  // the attacker's own weapon wears as soon as the attack connects (the attacker's owner writes it)
+  if (res.wear.attacker.length && actor.isOwner) {
+    await applyWear(actor, res.wear.attacker);
+    data.attackerWearApplied = true;
+  }
 
   // the opening is judged on how both fighters stand after this exchange
   let offer = null;
@@ -414,8 +454,17 @@ export function registerCombatChat() {
     btn.addEventListener("click", async () => {
       const foe = await fromUuid(data.target);
       if (!foe) return;
-      await applyHit(foe, data);
-      await message.setFlag(ID, "attack", { ...data, applied: true });
+      const fresh = message.getFlag(ID, "attack") || data;
+      if (fresh.applied) return void btn.remove();          // never apply the same hit (or its wear) twice
+      await applyHit(foe, fresh);
+      let attackerWearApplied = !!fresh.attackerWearApplied;
+      if (!attackerWearApplied && fresh.wear?.attacker?.length && fresh.attacker) {
+        try {
+          const att = await fromUuid(fresh.attacker);
+          if (att) { await applyWear(att, fresh.wear.attacker); attackerWearApplied = true; }
+        } catch (_) { /* attacker gone */ }
+      }
+      await message.setFlag(ID, "attack", { ...fresh, applied: true, attackerWearApplied });
     });
   };
   Hooks.on("renderChatMessageHTML", bind);
@@ -448,8 +497,8 @@ export function combatContext(actor) {
     stances: STANCE_TYPES.map((s) => ({ id: s, label: L(`Stance.${s}`), active: g.type === s })),
     guardOptions: order.map((id) => ({ id, label: `${guards[id].name} (${L(`Stance.${guards[id].type}`)}: `
       + `${sign(guards[id].attack)} / ${sign(guards[id].defense)})`, selected: id === g.id })),
-    shield: shield ? { name: shield.name, mult: shield.system?.rules?.block_multiplier || COMBAT_RULES.default_block_multiplier } : null,
-    defenseLabel: L(defenseUsed(actor.system?.combat?.defense, { shieldEquipped: !!shield, hasWeapon: !!w })),
+    shield: shield ? { name: shield.name, broken: shieldBroken(shield.system), mult: shield.system?.rules?.block_multiplier || COMBAT_RULES.default_block_multiplier } : null,
+    defenseLabel: L(defenseUsed(actor.system?.combat?.defense, { shieldEquipped: !!shield && !shieldBroken(shield.system), hasWeapon: !!w })),
     defenseChoices: Object.fromEntries(DEFENSES.map((d) => [d, `BREATH.Fight.${d}`])),
     weapons: actor.items.filter((i) => i.type === "weapon").map((i) => ({
       id: i.id, name: i.name, img: i.img, inHand: w?.id === i.id, damage: i.system.base_damage,

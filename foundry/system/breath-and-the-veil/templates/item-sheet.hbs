@@ -121,6 +121,16 @@
     <label>{{localize "BREATH.Durability"}} <input name="system.durability.value" type="number" value="{{system.durability.value}}"/> / {{system.durability.max}}</label>
   </div>
   {{/if}}
+  {{#if durability}}
+  {{#if durability.zones}}
+  <div class="grid durability-zones">
+    {{#each durability.zones}}<span>{{label}}: {{text}}</span>{{/each}}
+  </div>
+  {{else}}
+  <p class="meta"><label>{{localize "BREATH.Durability"}}</label> {{durability.text}}</p>
+  {{/if}}
+  {{/if}}
+  {{/if}}
   <h2 class="sec">{{localize "BREATH.Description"}}</h2>
   <div class="prose">{{{description}}}</div>
   {{/if}}

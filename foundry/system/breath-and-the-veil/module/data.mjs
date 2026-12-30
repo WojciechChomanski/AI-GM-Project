@@ -105,6 +105,7 @@ export class WeaponData extends BreathItemData {
       guards: new ArrayField(new StringField()), maneuvers: new ArrayField(new StringField()),
       features: new ArrayField(new StringField()), equipped: new BooleanField(),
       size_class: new StringField({ initial: "medium" }),
+      wear: new ObjectField({ required: false }),           // durability v1: {value, max, original_max, marks, counter}
       reload_rounds: int(0), misfire_chance: int(0),
       location: new StringField({ initial: "" }), container_id: new StringField({ initial: "" }) };
   }
@@ -120,7 +121,8 @@ export class ArmorData extends BreathItemData {
       direction: new StringField({ initial: "" }),
       stamina_penalty: int(0),
       weight: new NumberField({ initial: 0 }),
-      durability: new SchemaField({ value: int(0), max: int(0) }),   // saved per item (Phase 2 writes engine wear)
+      durability: new SchemaField({ value: int(0), max: int(0) }),   // whole piece = sum of the zones (durability v1)
+      zone_durability: new ObjectField({ required: false }),        // durability v1: {zone: {value, max, original_max, marks, counter}}
       equipped: new BooleanField(),
       location: new StringField({ initial: "" }), container_id: new StringField({ initial: "" }) };
   }
@@ -160,6 +162,7 @@ export class GearData extends BreathItemData {
       capacity_kg: new NumberField({ initial: 0 }),
       capacity_volume: new NumberField({ required: false, nullable: true, initial: null }),
       slot: new StringField({ initial: "" }),
+      wear: new ObjectField({ required: false }),           // durability v1 (shields): {value, max, original_max, marks, counter}
       equipped: new BooleanField(),
       location: new StringField({ initial: "" }), container_id: new StringField({ initial: "" }) };
   }
