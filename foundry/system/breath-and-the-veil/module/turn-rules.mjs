@@ -6,6 +6,7 @@
 //   actions       2 per round (an attack is one action; taking a weapon in hand in combat is one action,
 //                 like rules/combat/action_economy_v0_1.json "interact" / pick_up). Stance stays a free choice at the
 //                 start of your own turn.
+//   riposte       after a critical miss: a free reaction, on anyone's turn, outside the two-action limit.
 //   initiative    1d10 + floor(Agility / 10) + the guard's initiative_bonus (rules/weapon_stances.json)
 //                 - "initiative" penalties from maneuvers (rules/weapon_maneuvers.json target_initiative_penalty_next).
 //                 Re-rolled at the start of every round, highest acts first. The repo has no initiative formula:
@@ -115,6 +116,38 @@ export function actionBlock(state) {
   if (state.surprised) return "surprised";
   if (state.inCombat && !state.ignoreActionLimit && state.left <= 0) return "no_actions";
   return "";
+}
+
+// --- the free riposte after a critical miss (owner's crit design) -------------------------------------------------
+/** Actions an attack costs: a riposte is a free reaction. */
+export function attackActionCost({ riposte = false } = {}) {
+  return riposte ? 0 : 1;
+}
+
+/** Why an attack is refused, or "". A riposte ignores whose turn it is and the two-action limit;
+ *  collapse and surprise still stop it. */
+export function attackBlock(state, { riposte = false, inCombat = false, isMyTurn = false } = {}) {
+  if (riposte) return actionBlock(state ? { ...state, ignoreActionLimit: true } : state);
+  if (inCombat && !isMyTurn) return "not_your_turn";
+  return actionBlock(state);
+}
+
+/** Why a riposte cannot be made, or "". riposter / target: action states as for actionBlock. */
+export function riposteBlock({ riposter = null, target = null, hasWeapon = true, disarmed = false, used = false,
+  expired = false, applied = true } = {}) {
+  if (used) return "riposte_used";
+  if (expired) return "riposte_expired";
+  const own = attackBlock(riposter, { riposte: true });
+  if (own) return own;
+  if (target?.collapsed) return "target_collapsed";
+  if (!hasWeapon || disarmed) return "riposte_no_weapon";
+  if (!applied) return "riposte_wait";
+  return "";
+}
+
+/** An opening made in combat lasts only for the turn it was opened in. Outside combat (no key) it does not lapse. */
+export function riposteExpired(openedKey, nowKey) {
+  return !!openedKey && openedKey !== nowKey;
 }
 
 /** Surprised = round 1 of an ambush, on the side that is not the players'. */

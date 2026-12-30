@@ -5,15 +5,16 @@
 import {
   COMBAT_RULES, STANCE_TYPES, DEFENSES, DAMAGE_TYPES, activeGuard, guardForStance, guardInfo, weaponGuards,
   usesTwoHandGuards, stanceChange, defenseUsed, resolveAttack, damageToZones, combatChatHtml, aimedPenalty,
-  painState, weaponManeuvers, maneuverValid,
+  painState, weaponManeuvers, maneuverValid, CRIT_TIERS, escapeHtml,
 } from "./combat-rules.mjs";
-import { maneuverAccess, actionBlock } from "./turn-rules.mjs";
+import { maneuverAccess, actionBlock, attackBlock, attackActionCost, riposteBlock, riposteExpired, zoneCollapse,
+  VITAL_ZONES } from "./turn-rules.mjs";
 import {
   combatantOf, actionState, canAct, spendAction, updateExhaustion, syncMarkers, conditionsOf, setAmbush,
   setIgnoreActionLimit,
 } from "./turn.mjs";
 import { isShield, locationOf } from "./inventory.mjs";
-import { ZONE_IDS } from "./character.mjs";
+import { ZONE_IDS, zonesAtZero } from "./character.mjs";
 
 const ID = "breath-and-the-veil";
 const L = (key, data) => (data ? game.i18n.format(`BREATH.Fight.${key}`, data) : game.i18n.localize(`BREATH.Fight.${key}`));
@@ -167,7 +168,7 @@ export function maneuverChoices(actor, weapon) {
   });
 }
 
-async function askAttack(actor, weapon) {
+async function askAttack(actor, weapon, { riposte = false } = {}) {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const zones = [`<option value="">${L("NotAimed")}</option>`]
     .concat(ZONE_IDS.map((z) => `<option value="${z}">${zoneLabel(z)} (\u2212${aimedPenalty(z)})</option>`)).join("");
@@ -187,7 +188,7 @@ async function askAttack(actor, weapon) {
     <label>${L("Modifier")} <input type="number" name="modifier" value="0" step="1"/></label>
   </div>`;
   return foundry.applications.api.DialogV2.prompt({
-    window: { title: L("AttackTitle", { weapon: weapon.name }) },
+    window: { title: L(riposte ? "RiposteTitle" : "AttackTitle", { weapon: weapon.name }) },
     content,
     ok: { label: L("Attack"), callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object },
     rejectClose: false,
@@ -227,31 +228,34 @@ function chatLabels() {
     slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt"), maneuver: L("Maneuver"), pain: L("Pain"),
     armHurt: L("ArmHurt"), legHurt: L("LegHurt"), unbalanced: L("Unbalanced"), counter: L("Counter"),
     parryCrippled: L("ParryCrippled"), none: L("NoDefense"),
+    crit: L("Crit"), fumbleOpen: L("FumbleOpen"), fumble: L("Fumble"), fumbledBy: L("FumbledBy"),
+    riposteFor: L("RiposteFor"), riposte: L("Riposte"), ripostePen: L("RipostePen"),
+    critTier: Object.fromEntries(CRIT_TIERS.map((k) => [k, L(`CritTier.${k}`)])),
     fx: Object.fromEntries(FX_IDS.map((k) => [k, L(`Fx.${k}`)])),
     note: Object.fromEntries(NOTE_IDS.map((k) => [k, L(`Note.${k}`)])) };
 }
 
 const attacking = new WeakSet();   // an attack dialog is open for this actor: a double click cannot open a second
 
-export async function attackWith(actor, weapon) {
+export async function attackWith(actor, weapon, { riposte = null } = {}) {
   if (!actor?.isOwner || weapon?.type !== "weapon") return null;
   if (weaponInHand(actor)?.id !== weapon.id) return void ui.notifications?.warn(L("No.not_in_hand"));
   const t = turnState(actor);
-  if (t.inCombat && !t.isMyTurn) return void ui.notifications?.warn(L("No.not_your_turn"));
-  const block = canAct(actor);
+  const block = riposte ? riposte.block() : attackBlock(actionState(actor), t);
   if (block) return void warnBlocked(block);
-  const tgt = targetActor();
+  const tgt = riposte ? riposte.target : targetActor();
   if (!tgt) return void ui.notifications?.warn(L("No.no_target"));
   if (tgt.actor === actor) return void ui.notifications?.warn(L("No.self"));
   if (actionState(tgt.actor).collapsed) return void ui.notifications?.warn(L("No.target_collapsed"));
   if (attacking.has(actor)) return null;
   attacking.add(actor);
   let form;
-  try { form = await askAttack(actor, weapon); } finally { attacking.delete(actor); }
+  try { form = await askAttack(actor, weapon, { riposte: !!riposte }); } finally { attacking.delete(actor); }
   if (!form) return null;
-  const after = canAct(actor);   // checked again: the round may have run out while the dialog was open
+  const after = riposte ? riposte.block() : canAct(actor);   // checked again: the round may have run out meanwhile
   if (after) return void warnBlocked(after);
   if (actionState(tgt.actor).collapsed) return void ui.notifications?.warn(L("No.target_collapsed"));
+  if (riposte) await riposte.claim();
 
   const foe = tgt.actor;
   const foeWeapon = weaponInHand(foe);
@@ -277,37 +281,123 @@ export async function attackWith(actor, weapon) {
       collapsed: actionState(foe).collapsed },
     { attack: rA.total, defense: rD.total, disarm: rX.total },
     { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier,
-      hitSide: form.hitSide || "front",
+      hitSide: form.hitSide || "front", riposte: !!riposte,
       trigger: lastDefense ? `after_${lastDefense}` : "always" },
   );
   res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.zone || res.aimedZone) : {};
 
   const canApply = foe.isOwner;
-  const content0 = combatChatHtml(res, { attacker: actor.name, defender: tgt.token.name || foe.name, weapon: weapon.name,
-    attackerGuard: aGuard.name, defenderGuard: dGuard.name, zoneLabels: Object.fromEntries(ZONE_IDS.map((z) => [z, zoneLabel(z)])) },
-  chatLabels());
-  let content = content0;
-  if (!canApply) content += `<button type="button" class="breath-apply" data-breath-apply>${L("ApplyGM")}</button>`;
+  const foeName = tgt.token.name || foe.name;
 
   // the attacker: stamina, conditions (a used-up "lose next maneuver", a gained counter), the action, the trigger
   await spendStamina(actor, res.attackerStamina);
   await actor.setFlag(ID, "conditions", res.attackerConditions);
   if (lastDefense) await actor.setFlag(ID, "lastDefense", "");
-  await spendAction(actor);
-  await markTurn(actor, "attacked");
+  if (attackActionCost({ riposte: !!riposte }) > 0) {
+    await spendAction(actor);
+    await markTurn(actor, "attacked");
+  }
   await updateExhaustion(actor, { acted: true });
   await syncMarkers(actor);
 
   const data = { target: foe.uuid, hit: res.hit, damage: res.damage, zones: res.zones, damageType: res.damageType,
     defenderStamina: res.defenderStamina, defenderConditions: res.defenderConditions,
-    defenderDisarmed: res.defenderDisarmed, defense: res.defense, maneuver: res.maneuver, applied: !!canApply };
+    defenderDisarmed: res.defenderDisarmed, defense: res.defense, maneuver: res.maneuver, applied: !!canApply,
+    crit: res.crit, riposte: res.riposte };
   if (canApply) await applyHit(foe, data);
+
+  // the opening is judged on how both fighters stand after this exchange
+  let offer = null;
+  if (res.riposteFor) {
+    const foeAfter = canApply ? actionState(foe) : stateAfter(foe, res.zones);
+    const me = { actor, name: actor.name, state: actionState(actor), disarmed: !!actor.getFlag(ID, "disarmed") };
+    const them = { actor: foe, name: foeName, state: foeAfter, disarmed: !!foe.getFlag(ID, "disarmed") || res.defenderDisarmed };
+    const [by, at] = res.riposteFor === "defender" ? [them, me] : [me, them];
+    if (riposteBlock({ riposter: by.state, target: at.state, hasWeapon: !!weaponInHand(by.actor), disarmed: by.disarmed })) {
+      res.riposteFor = "";
+    } else {
+      offer = { id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        by: by.actor.uuid, target: at.actor.uuid, targetName: at.name, key: combatKey() };
+    }
+  }
+
+  let content = combatChatHtml(res, { attacker: actor.name, defender: foeName, weapon: weapon.name,
+    attackerGuard: aGuard.name, defenderGuard: dGuard.name, zoneLabels: Object.fromEntries(ZONE_IDS.map((z) => [z, zoneLabel(z)])) },
+  chatLabels());
+  if (!canApply) content += `<button type="button" class="breath-apply" data-breath-apply>${L("ApplyGM")}</button>`;
+  if (offer) {
+    const who = res.riposteFor === "defender" ? foeName : actor.name;
+    content += `<button type="button" class="riposte-button" data-riposte>${escapeHtml(L("RiposteButton", { name: who }))}</button>`;
+  }
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
-    flavor: L("Flavor", { weapon: weapon.name }),
+    flavor: L(riposte ? "RiposteFlavor" : "Flavor", { weapon: weapon.name }),
     content,
     rolls: res.disarmRoll ? [rA, rD, rX] : [rA, rD],
-    flags: { [ID]: { attack: data } },
+    flags: { [ID]: offer ? { attack: data, riposte: offer } : { attack: data } },
+  });
+}
+
+// --- the free riposte ----------------------------------------------------------------------------------------------
+function combatKey() {
+  const c = game.combat;
+  return c?.started ? `${c.id}:${c.round}:${c.turn}` : null;
+}
+
+/** The defender's state once damage the GM still has to apply has landed. */
+function stateAfter(actor, zones) {
+  const st = actionState(actor);
+  const next = {};
+  for (const [z, v] of Object.entries(actor.system.resources.zones || {})) {
+    next[z] = { value: Math.max(0, Number(v?.value || 0) - (zones[z] || 0)) };
+  }
+  const zero = zonesAtZero(next);
+  return { ...st, collapsed: st.collapsed || zoneCollapse(zero, zero.filter((z) => VITAL_ZONES.includes(z))) };
+}
+
+// kept on the riposter, whom the clicking user owns; the chat card may belong to someone else
+const usedRipostes = (actor) => {
+  const u = actor?.getFlag?.(ID, "ripostesUsed");
+  return Array.isArray(u) ? u : [];
+};
+const claiming = new Set();
+
+/** The "Riposte!" button: one free attack by the opponent of the fumbler, through the normal attack dialog. */
+export async function takeRiposte(message) {
+  const offer = message?.getFlag?.(ID, "riposte");
+  if (!offer) return null;
+  const actor = await fromUuid(offer.by);
+  if (!actor?.isOwner) return null;
+  const foe = await fromUuid(offer.target);
+  if (!foe) return void warnBlocked("riposte_expired");
+  const weapon = weaponInHand(actor);
+  const block = () => riposteBlock({
+    riposter: actionState(actor), target: actionState(foe),
+    hasWeapon: !!weapon && weaponInHand(actor)?.id === weapon.id, disarmed: !!actor.getFlag(ID, "disarmed"),
+    used: claiming.has(offer.id) || usedRipostes(actor).includes(offer.id),
+    expired: riposteExpired(offer.key, combatKey()),
+    applied: !!message.getFlag(ID, "attack")?.applied,
+  });
+  const refused = block();
+  if (refused) return void warnBlocked(refused);
+  const claim = async () => {
+    claiming.add(offer.id);
+    await actor.setFlag(ID, "ripostesUsed", [...usedRipostes(actor), offer.id].slice(-50));
+  };
+  return attackWith(actor, weapon, { riposte: { block, claim, target: { actor: foe, token: { name: offer.targetName } } } });
+}
+
+async function bindRiposte(message, root) {
+  const btn = root?.querySelector?.("[data-riposte]");
+  if (!btn) return;
+  const offer = message.getFlag(ID, "riposte");
+  let actor = null;
+  try { actor = offer ? await fromUuid(offer.by) : null; } catch (_) { actor = null; }
+  if (!offer || !actor?.isOwner || usedRipostes(actor).includes(offer.id)) return void btn.remove();
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    try { await takeRiposte(message); } finally { btn.disabled = false; }
+    if (usedRipostes(actor).includes(offer.id)) btn.remove();
   });
 }
 
@@ -316,6 +406,7 @@ export function registerCombatChat() {
   if (typeof globalThis.Hooks === "undefined") return;
   const bind = (message, html) => {
     const root = html instanceof HTMLElement ? html : html?.[0];
+    bindRiposte(message, root);
     const btn = root?.querySelector?.("[data-breath-apply]");
     if (!btn) return;
     const data = message.getFlag(ID, "attack");

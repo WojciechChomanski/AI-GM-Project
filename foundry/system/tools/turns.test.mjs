@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   TURN_RULES, FULL_MANEUVER_CLASSES, maneuverAccess, isOgre, staminaLimit, exhaustionNow, nextExhaustion, actionsLeft,
+  attackBlock, attackActionCost, riposteBlock, riposteExpired,
   actionBlock, isSurprised, initiativeBonus, initiativeFormula, markersFor,
 } from "../breath-and-the-veil/module/turn-rules.mjs";
 import {
@@ -156,7 +157,7 @@ test("maneuvers: a sword can threaten plate (Half-Sword Thrust in two hands, Pom
   const ls = weapons.longsword;
   const two = { twoHanded: true };
   const plain = resolveAttack({ weaponSkill: 30, dexterity: 30, weapon: ls, guard: guardInfo(ls, "half_sword", two), twoHanded: true },
-    { dexterity: 30, guard: guardInfo(weapons.messer, "wrath_guard"), defense: "parry", armor: plate }, { attack: 95, defense: 5 });
+    { dexterity: 30, guard: guardInfo(weapons.messer, "wrath_guard"), defense: "parry", armor: plate }, { attack: 90, defense: 10 });
   assert.equal(plain.damage, 0);
   const hst = resolveAttack({ weaponSkill: 30, dexterity: 30, weapon: ls, guard: guardInfo(ls, "half_sword", two), twoHanded: true,
     maneuver: "Half-Sword Thrust" },
@@ -775,4 +776,152 @@ test("resolveAttack: a collapsed defender makes no active defence; the card says
   assert.match(html, /Defence: none \(collapsed\)/);
   assert.ok(!/Block|Parry|Dodge/.test(html), html);
   assert.ok(!HIDDEN_WORDS.test(html), html);
+});
+
+// ---- the free riposte ----------------------------------------------------------------------------------------------
+test("riposte rules: no action cost, ignores turn and the action limit, stopped by collapse", () => {
+  const spent = { inCombat: true, left: 0, used: 2 };
+  assert.equal(attackActionCost(), 1);
+  assert.equal(attackActionCost({ riposte: true }), 0);
+  assert.equal(attackBlock(spent, { inCombat: true, isMyTurn: true }), "no_actions");
+  assert.equal(attackBlock({ inCombat: true, left: 2 }, { inCombat: true, isMyTurn: false }), "not_your_turn");
+  assert.equal(attackBlock(spent, { riposte: true, inCombat: true, isMyTurn: false }), "");
+  assert.equal(riposteBlock({ riposter: spent, target: spent }), "");
+  const down = { inCombat: true, left: 0, collapsed: true };
+  assert.equal(riposteBlock({ riposter: down, target: spent }), "collapsed");
+  assert.equal(riposteBlock({ riposter: spent, target: down }), "target_collapsed");
+  assert.equal(riposteBlock({ riposter: { surprised: true }, target: spent }), "surprised");
+  assert.equal(riposteBlock({ riposter: spent, target: spent, hasWeapon: false }), "riposte_no_weapon");
+  assert.equal(riposteBlock({ riposter: spent, target: spent, disarmed: true }), "riposte_no_weapon");
+  assert.equal(riposteBlock({ used: true }), "riposte_used");
+  assert.equal(riposteBlock({ expired: true }), "riposte_expired");
+  assert.equal(riposteBlock({ applied: false }), "riposte_wait");
+  assert.equal(riposteExpired("c1:1:0", "c1:1:0"), false);
+  assert.equal(riposteExpired("c1:1:0", "c1:1:1"), true);
+  assert.equal(riposteExpired(null, null), false);
+  const en = JSON.parse(fs.readFileSync(path.join(here, "..", "breath-and-the-veil", "lang", "en.json"), "utf8")).BREATH.Fight;
+  for (const k of ["riposte_used", "riposte_expired", "riposte_no_weapon", "riposte_wait"]) assert.equal(typeof en.No[k], "string", k);
+});
+
+async function riposteScene(rolls, { foeOwner = true, form } = {}) {
+  const C = await import("../breath-and-the-veil/module/combat.mjs");
+  const T = await import("../breath-and-the-veil/module/turn.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"], { isOwner: foeOwner });
+  const combat = mockCombat([knight, bandit]);
+  const m = mockFoundry({ combat, rolls, targets: [{ actor: bandit, name: "B" }], ...(form ? { form } : {}) });
+  const byUuid = (u) => [knight, bandit].find((a) => a.uuid === u) || null;
+  globalThis.fromUuid = async (u) => byUuid(u);
+  const msg = (d) => ({ getFlag: (s, k) => d.flags?.[s]?.[k], async setFlag(s, k, v) { d.flags[s][k] = v; } });
+  const flags = (i) => m.sent[i].flags["breath-and-the-veil"];
+  return { C, T, knight, bandit, combat, m, msg, flags };
+}
+
+test("combat.mjs: the defender ripostes off-turn with 0 actions left, pays stamina only, once", async () => {
+  const s = await riposteScene([3, 40, 50, 60, 50, 50]);
+  await s.bandit.setFlag("x", "actions", { key: "c1:1", used: 2 });
+  await s.C.attackWith(s.knight, sword(s.knight));
+  assert.equal(s.flags(0).attack.hit, false);
+  assert.equal(s.flags(0).riposte.by, s.bandit.uuid);
+  assert.match(s.m.sent[0].content, /data-riposte/);
+  assert.equal(s.T.actionState(s.bandit).left, 0);
+  const before = s.bandit.system.resources.stamina.value;
+  const dagger = s.C.weaponInHand(s.bandit);
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  assert.deepEqual(s.m.warned, []);
+  const f = s.flags(1).attack;
+  assert.deepEqual([f.riposte, f.target, f.hit], [true, s.knight.uuid, true]);
+  assert.match(s.m.sent[1].content, /BREATH\.Fight\.Riposte</);
+  assert.equal(s.T.actionState(s.bandit).used, 2);
+  assert.equal(s.bandit.system.resources.stamina.value, before - dagger.system.stamina_cost);
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  assert.deepEqual(s.m.warned, ["BREATH.Fight.No.riposte_used"]);
+  assert.equal(s.m.sent.length, 2);
+  cleanChat(s.m);
+});
+
+test("combat.mjs: after a defence fumble the attacker ripostes without spending an action; no chain", async () => {
+  const s = await riposteScene([50, 4, 50, 50, 2, 50]);
+  await s.C.attackWith(s.knight, sword(s.knight));
+  assert.equal(s.flags(0).riposte.by, s.knight.uuid);
+  assert.equal(s.T.actionState(s.knight).left, 1);
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  assert.equal(s.m.sent.length, 2);
+  assert.equal(s.T.actionState(s.knight).left, 1);
+  assert.equal(s.flags(1).riposte, undefined);
+  assert.ok(!/data-riposte/.test(s.m.sent[1].content));
+});
+
+test("combat.mjs: no riposte by or against a collapsed fighter, without a weapon, or after the turn", async () => {
+  let s = await riposteScene([3, 40, 50]);
+  await s.C.attackWith(s.knight, sword(s.knight));
+  s.bandit.system.resources.zones.chest.value = 0;
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  s.bandit.system.resources.zones.chest.value = 10;
+  s.knight.system.resources.zones.chest.value = 0;
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  s.knight.system.resources.zones.chest.value = 10;
+  s.combat.turn = 1;
+  await s.C.takeRiposte(s.msg(s.m.sent[0]));
+  assert.deepEqual(s.m.warned, ["BREATH.Fight.No.collapsed", "BREATH.Fight.No.target_collapsed", "BREATH.Fight.No.riposte_expired"]);
+  assert.equal(s.m.sent.length, 1);
+
+  s = await riposteScene([3, 40, 50]);
+  await s.bandit.setFlag("x", "disarmed", true);
+  await s.C.attackWith(s.knight, sword(s.knight));
+  assert.equal(s.flags(0).riposte, undefined);
+
+  // the blow itself drops the fumbling defender, whether applied at once or left for the GM
+  for (const foeOwner of [true, false]) {
+    s = await riposteScene([90, 3, 50], { foeOwner, form: { zone: "chest", dtype: "", modifier: "0", maneuver: "" } });
+    s.bandit.system.resources.zones.chest.value = 1;
+    const sent = (await s.C.attackWith(s.knight, sword(s.knight))).flags["breath-and-the-veil"];
+    assert.equal(sent.attack.hit, true);
+    assert.equal(sent.riposte, undefined);
+  }
+});
+
+test("combat.mjs: the riposte waits for the GM to apply the hit; the button is only for the riposter's owner", async () => {
+  const s = await riposteScene([50, 4, 50, 60, 50, 50], { foeOwner: false });
+  await s.C.attackWith(s.knight, sword(s.knight));
+  const message = s.msg(s.m.sent[0]);
+  await s.C.takeRiposte(message);
+  assert.deepEqual(s.m.warned, ["BREATH.Fight.No.riposte_wait"]);
+  await message.setFlag("breath-and-the-veil", "attack", { ...s.flags(0).attack, applied: true });
+
+  let hook;
+  globalThis.Hooks = { on: (n, fn) => { hook = fn; } };
+  globalThis.HTMLElement = class {};
+  try {
+    s.C.registerCombatChat();
+    const render = async () => {
+      const btn = { removed: false, remove() { this.removed = true; }, addEventListener(n, fn) { this.click = fn; } };
+      const root = Object.assign(new globalThis.HTMLElement(), { querySelector: (q) => (q === "[data-riposte]" ? btn : null) });
+      hook(message, root);
+      await new Promise((r) => setImmediate(r));
+      return btn;
+    };
+    s.knight.isOwner = false;
+    assert.equal((await render()).removed, true);
+    s.knight.isOwner = true;
+    const btn = (await render());
+    assert.equal(btn.removed, false);
+    await btn.click();
+    assert.equal(btn.removed, true);
+    assert.equal(s.flags(1).attack.riposte, true);
+    assert.equal((await render()).removed, true);
+  } finally { delete globalThis.Hooks; delete globalThis.HTMLElement; }
+});
+
+test("combat.mjs: the crit tier follows the knight's grip", async () => {
+  let s = await riposteScene([95, 20, 50]);
+  await s.C.attackWith(s.knight, sword(s.knight));
+  assert.equal(s.flags(0).attack.crit, true);
+  assert.equal(s.flags(0).attack.damage, 12);   // 10 x 1.5 - 3
+  s = await riposteScene([95, 20, 50]);
+  const shield = s.C.shieldInHand(s.knight);
+  await shield.update({ "system.equipped": false, "system.location": "", "system.container_id": "" });
+  s.knight.system.combat.grip = "two_hands";
+  await s.C.attackWith(s.knight, sword(s.knight));
+  assert.equal(s.flags(0).attack.damage, 15);   // 10 x 1.75 = 18 - 3
 });

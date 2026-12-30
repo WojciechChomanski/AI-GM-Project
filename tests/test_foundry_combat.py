@@ -57,6 +57,7 @@ def test_foundry_attack_matches_python_engine(built):
     armors = [[], ["Light_Light"], ["Light_Medium"], ["Heavy_Medium"], ["Light_Light", "Heavy_Medium"]]
     stances = ["neutral", "offensive", "defensive"]
     defences = ["Parry", "Block", "Dodge"]
+    # crits: false below - the Python engine has no crits; they are covered in tools/combat.test.mjs
     dice = [(50, 50), (95, 5), (20, 80), (61, 60), (1, 100)]
     cases = []
     for i, (w, arm, st, dfn, (ra, rd)) in enumerate(itertools.product(weapons, armors, stances, defences, dice)):
@@ -76,7 +77,7 @@ def test_foundry_attack_matches_python_engine(built):
           " const ag = C.guardInfo(w, C.guardForStance(w, c.st, o), o); const dg = C.guardInfo(dw, C.guardForStance(dw, c.dst));"
           " const r = C.resolveAttack({weaponSkill: 30, dexterity: 30, weapon: w, guard: ag},"
           "  {dexterity: 30, guard: dg, defense: c.dfn.toLowerCase(), shieldEquipped: true, blockMultiplier: 1.1,"
-          "   hasWeapon: true, armor: c.arm.map(t => A[t + '.standard'])}, {attack: c.ra, defense: c.rd});"
+          "   hasWeapon: true, armor: c.arm.map(t => A[t + '.standard'])}, {attack: c.ra, defense: c.rd}, {crits: false});"
           " return {ag: ag.id, dg: dg.id, r}; })))") % json.dumps("file://" + RULES_MJS)
     stdin = json.dumps({"cases": cases, "weapons": built["weapons"], "armor": built["armor"]})
     run = subprocess.run(["node", "--input-type=module", "-e", js], input=stdin, capture_output=True, text=True,
