@@ -21,7 +21,7 @@
         "leg": 0.0
       },
       "block_multiplier": 1.05,
-      "durability": 15,
+      "durability": 20,
       "description": "A small fist-shield, about a hand-span across, used to catch a blade at close range. Little body coverage, light enough to wear all day."
     },
     "targe": {

@@ -203,6 +203,8 @@ export function prepareArmoryViewModel({
     hasDamagedArmor,
     injuries: rawInjuries,
     equipmentDamage: rawDamage,
+    durabilityZones: isDemo ? [] : (snapshot.conditions.durabilityZones || []),
+    gearDurability: isDemo ? [] : (snapshot.conditions.gearDurability || []),
     otherSummary: isDemo
       ? DEMO_FIXTURE.demoConditions.otherSummary
       : rawInjuries.length

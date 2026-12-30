@@ -409,6 +409,20 @@
           {{else}}
           <p class="btv-muted">No damaged armor recorded (unrecorded durability is not assumed damaged).</p>
           {{/if}}
+          {{#if conditionData.durabilityZones.length}}
+          <ul class="btv-cond-list btv-durability-zones">
+            {{#each conditionData.durabilityZones}}
+            <li><span>{{item}} &middot; {{zone}}</span><strong class="txt-gold">{{#if destroyed}}destroyed{{else if broken}}broken{{else}}{{value}} / {{max}}{{#if marks}} ({{marks}} marks){{/if}}{{/if}}</strong></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+          {{#if conditionData.gearDurability.length}}
+          <ul class="btv-cond-list btv-durability-gear">
+            {{#each conditionData.gearDurability}}
+            <li><span>{{item}}</span><strong class="txt-gold">{{#if destroyed}}destroyed{{else}}{{value}} / {{max}}{{#if marks}} ({{marks}} marks){{/if}}{{#if broken}} (broken){{/if}}{{/if}}</strong></li>
+            {{/each}}
+          </ul>
+          {{/if}}
         </div>
 
         <div class="btv-divider" aria-hidden="true"><span>◆</span></div>

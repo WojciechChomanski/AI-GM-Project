@@ -547,3 +547,86 @@ test("chat card: crit, critical miss and riposte lines", () => {
   }
   assert.match(card(resolveAttack(fighter(weapons.greatsword), critFoe(), { attack: 95, defense: 20 }), L), /\u00d72\.0 \(Two-handed\)/);
 });
+
+// ---- durability v1 in combat.mjs (mocked Foundry) --------------------------------------------------------------
+function mockMessage(data) {
+  const flags = structuredClone(data.flags);
+  return { flags, getFlag: (s, k) => flags[s]?.[k],
+    async setFlag(s, k, v) { flags[s] = { ...(flags[s] || {}), [k]: structuredClone(v) }; } };
+}
+const wearOf = (item) => item.system.wear || null;
+
+test("combat.mjs: a landed hit wears the attacker weapon and the defender armour; chat shows the wear", async () => {
+  const { attackWith } = await import("../breath-and-the-veil/module/combat.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"]);
+  const m = mockFoundry({ rolls: [90, 1], targets: [{ actor: bandit, name: "Bandit 1" }] });
+  await attackWith(knight, knight.items.find((i) => i.system.source_id === "longsword"));
+  const f = m.sent[0].flags["breath-and-the-veil"].attack;
+  assert.equal(f.hit, true);
+  assert.equal(f.applied, true);
+  const sword = knight.items.find((i) => i.system.source_id === "longsword");
+  assert.equal(wearOf(sword).value, 64.5);
+  assert.equal(sword.system.durability, 64);
+  const pad = bandit.items.find((i) => i.type === "armor");
+  const zs = pad.system.zone_durability;
+  assert.ok(zs && zs.chest.value < 40, JSON.stringify(zs));
+  assert.equal(pad.system.durability.value, Math.round(zs.chest.value));
+  assert.match(m.sent[0].content, /BREATH\.Fight\.Wear/);
+});
+
+test("combat.mjs: GM apply writes defender wear once; a second click changes nothing", async () => {
+  const { attackWith, registerCombatChat } = await import("../breath-and-the-veil/module/combat.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const bandit = mockActor(actors["Bandit Cutthroat"], { isOwner: false });
+  const m = mockFoundry({ rolls: [90, 1], targets: [{ actor: bandit, name: "Bandit 1" }] });
+  globalThis.fromUuid = async (u) => [knight, bandit].find((a) => a.uuid === u) || null;
+  await attackWith(knight, knight.items.find((i) => i.system.source_id === "longsword"));
+  const pad = bandit.items.find((i) => i.type === "armor");
+  assert.equal(pad.system.zone_durability, undefined);
+  const sword = knight.items.find((i) => i.system.source_id === "longsword");
+  assert.equal(wearOf(sword).value, 64.5);   // the attacker's own weapon wears right away
+  const message = mockMessage(m.sent[0]);
+  let hook;
+  globalThis.Hooks = { on: (n, fn) => { hook = fn; } };
+  globalThis.HTMLElement = class {};
+  try {
+    registerCombatChat();
+    const btn = { removed: false, remove() { this.removed = true; }, addEventListener(n, fn) { this.click = fn; } };
+    const root = Object.assign(new globalThis.HTMLElement(), { querySelector: (q) => (q === "[data-breath-apply]" ? btn : null) });
+    hook(message, root);
+    await btn.click();
+    const after = structuredClone(pad.system.zone_durability);
+    assert.ok(after.chest.value < 40);
+    assert.equal(message.getFlag("breath-and-the-veil", "attack").applied, true);
+    await btn.click();
+    assert.deepEqual(pad.system.zone_durability, after);
+    assert.equal(wearOf(sword).value, 64.5);
+  } finally { delete globalThis.Hooks; delete globalThis.HTMLElement; delete globalThis.fromUuid; }
+});
+
+test("combat.mjs: a parry wears both weapons; a block wears the shield only", async () => {
+  const { attackWith } = await import("../breath-and-the-veil/module/combat.mjs");
+  const knight = mockActor(actors["Ser Caldran Vael"]);
+  const swordsman = mockActor(actors["Bandit Swordsman"]);
+  swordsman.system.combat.defense = "parry";
+  let m = mockFoundry({ rolls: [50, 99], targets: [{ actor: swordsman, name: "Bandit 3" }] });
+  await attackWith(knight, knight.items.find((i) => i.system.source_id === "longsword"));
+  let f = m.sent[0].flags["breath-and-the-veil"].attack;
+  assert.equal(f.hit, false);
+  assert.equal(wearOf(knight.items.find((i) => i.system.source_id === "longsword")).value, 64.5);
+  assert.equal(wearOf(swordsman.items.find((i) => i.system.source_id === "messer")).value, 64);
+  assert.equal(wearOf(swordsman.items.find((i) => i.system.source_id === "buckler")), null);
+
+  const s2 = mockActor(actors["Bandit Swordsman"]);
+  s2.system.combat.defense = "block";
+  m = mockFoundry({ rolls: [50, 99], targets: [{ actor: s2, name: "Bandit 3" }] });
+  const k2 = mockActor(actors["Ser Caldran Vael"]);
+  await attackWith(k2, k2.items.find((i) => i.system.source_id === "longsword"));
+  f = m.sent[0].flags["breath-and-the-veil"].attack;
+  assert.equal(f.hit, false);
+  assert.equal(f.defense, "block");
+  assert.equal(wearOf(k2.items.find((i) => i.system.source_id === "longsword")).value, 64.5);
+  assert.equal(wearOf(s2.items.find((i) => i.system.source_id === "buckler")).value, 19);
+  assert.equal(wearOf(s2.items.find((i) => i.system.source_id === "messer")), null);
+});

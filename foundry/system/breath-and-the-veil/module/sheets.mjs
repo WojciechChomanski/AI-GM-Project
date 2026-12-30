@@ -1,3 +1,4 @@
+import { durabilitySummary, fmtDur } from "./durability-rules.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
 import { ATTRIBUTES } from "./data.mjs";
@@ -246,6 +247,7 @@ export class BreathItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     ctx.isWeapon = item.type === "weapon";
     ctx.isArmor = item.type === "armor";
     ctx.isClass = item.type === "class";
+    ctx.durability = durabilitySheetView(item);
     ctx.description = await foundry.applications.ux.TextEditor.implementation.enrichHTML(item.system.description, { relativeTo: item });
     ctx.page = ctx.isClass ? classPageView(item) : null;
     if (item.type === "class") {
@@ -259,3 +261,21 @@ export class BreathItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 }
 
 export { IDENTITY, identityItems };
+
+/** Durability v1, item sheet: weapon / shield "current / current max" with marks, armour per zone. Visible numbers only. */
+export function durabilitySheetView(item) {
+  const isShield = item?.type === "gear" && (item.system?.rules?.item_kind === "shield" || item.system?.rules?.durability != null);
+  if (!(item?.type === "weapon" || item?.type === "armor" || isShield)) return null;
+  const d = durabilitySummary(isShield ? { type: "gear", system: item.system } : item);
+  if (!d) return null;
+  if (d.kind === "armor") {
+    if (!d.zones.length) return null;
+    return { kind: "armor", zones: d.zones.map((z) => ({ zone: z.zone, label: game.i18n.localize("BREATH.Zone." + z.zone),
+      text: z.destroyed ? game.i18n.localize("BREATH.DurabilityDestroyed")
+        : z.broken ? game.i18n.localize("BREATH.DurabilityBroken")
+        : fmtDur(z.value) + " / " + fmtDur(z.max) + (z.marks ? " (" + z.marks + " " + game.i18n.localize("BREATH.Fight.DurabilityMarks") + ")" : "") })) };
+  }
+  return { kind: d.kind, text: d.destroyed ? game.i18n.localize("BREATH.DurabilityDestroyed")
+    : fmtDur(d.value) + " / " + fmtDur(d.max) + (d.marks ? " (" + d.marks + " " + game.i18n.localize("BREATH.Fight.DurabilityMarks") + ")" : "")
+    + (d.broken && !d.destroyed ? " - " + game.i18n.localize("BREATH.DurabilityBroken") : "") };
+}

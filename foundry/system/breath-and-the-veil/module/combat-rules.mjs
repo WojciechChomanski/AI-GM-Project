@@ -26,6 +26,11 @@
 // Not modelled here (see docs/scenes/Combat_Test_Knight_vs_Bandits.md "Gaps"): mastery and perks, the engine's hidden
 // mental-strain penalty (a hidden stat, never read), bleeding, durability wear, crippled-leg mobility/charge.
 // Hidden stats are never read or written. Breath (passive, GM-only) is never computed or shown here.
+//
+//   durability (durability v1, module/durability-rules.mjs): each armour layer's rating on a zone is reduced by its
+//             permanent quality steps there and multiplied by that zone's condition band. A fresh suit is unchanged.
+//             A broken weapon (0 durability) deals no weapon damage. A broken shield cannot block.
+import { armorZoneCondition, armorSpreadCondition, armorRatingAfterWear, wearChatHtml } from "./durability-rules.mjs";
 
 // rules/stances.json (generic stances, used when a weapon has no guard set)
 export const STANCES = {
@@ -223,8 +228,18 @@ export function armorCovers(a, zone = null, hitSide = "front") {
 const covers = (a, zone, hitSide = "front") => armorCovers(a, zone, hitSide);
 const rating = (a, t) => asInt(a.rating?.[t]);
 
+/** Durability v1: (rating - quality steps) x condition band of this piece on this zone. A spread hit (no zone)
+ *  uses the zone-size-weighted average over the piece's covered zones. Pieces without durability data are fresh. */
+function wornRating(a, t, zone) {
+  const v = rating(a, t);
+  if (v <= 0 || !a?.zoneDurability) return v;
+  const c = zone ? armorZoneCondition(a, zone) : armorSpreadCondition(a);
+  if (!c.tracked) return v;
+  return armorRatingAfterWear(v, c.steps) * c.band;
+}
+
 export function rawArmor(armor, dtype, zone = null, hitSide = "front") {
-  return (armor || []).filter((a) => covers(a, zone, hitSide)).reduce((s, a) => s + rating(a, dtype), 0);
+  return (armor || []).filter((a) => covers(a, zone, hitSide)).reduce((s, a) => s + wornRating(a, dtype, zone), 0);
 }
 
 /** Each covering layer protects rating x (1 - bypass), rounded like Python, minus armour piercing, never below 0. */
@@ -232,7 +247,7 @@ export function effectiveArmor(armor, dtype, zone = null, armorPiercing = 0, byp
   let total = 0;
   for (const a of armor || []) {
     if (!covers(a, zone, hitSide)) continue;
-    const v = rating(a, dtype);
+    const v = wornRating(a, dtype, zone);
     if (v <= 0) continue;
     total += Math.max(0, (bypass ? roundHalfEven(v * (1 - bypass)) : v) - armorPiercing);
   }
@@ -483,7 +498,7 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   const atk = asInt(rolls.attack) + asInt(attacker.weaponSkill) + Math.floor(asInt(attacker.dexterity) / 10)
     + ag.attack + asInt(fx.attack_bonus) + mod - aimPen - armPen - aPain;
 
-  const defense = defenseUsed(defender.defense, { shieldEquipped: !!defender.shieldEquipped,
+  const defense = defenseUsed(defender.defense, { shieldEquipped: !!defender.shieldEquipped && !defender.shieldBroken,
     hasWeapon: defender.hasWeapon !== false && !defender.disarmed });
   const counter = Math.min(COMBAT_RULES.counter_defense_cap, consumeCond(dConds, "counter_defense"));
   const unbalanced = consumeCond(dConds, "unbalanced");
@@ -536,6 +551,7 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   const raw = rawArmor(armor, dtype, zone, side);
   let dmg = asInt(w.base_damage) + typeDamageMod(dtype, raw) + asInt(fx.damage_bonus);
   if (attacker.disarmed) { dmg = 2; dtype = "blunt"; }               // combat_engine: a disarmed fighter punches
+  if (w.durabilityBroken && !attacker.disarmed) dmg = 0;             // durability v1: a broken weapon deals no weapon damage
   out.baseRawDamage = dmg;
   if (crits && isCritical(rolls.attack, out.hit)) {                  // before armour; armour itself is untouched
     const { tier, multiplier } = critTier(w, { twoHanded: !!attacker.twoHanded, disarmed: !!attacker.disarmed });
@@ -633,6 +649,10 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
     if (fx.length) lines.push(`<p class="line effects">${fx.map(e).join(" &middot; ")}</p>`);
   } else {
     lines.push(`<p class="outcome miss">${e(L.miss)}</p>`);
+  }
+  if (r.wear) {
+    const wear = wearChatHtml(r.wear, L, { zoneLabel: zl, escape: e });
+    if (wear) lines.push(wear);
   }
   if (r.attackFumble || r.defenseFumble) {
     const who = [r.attackFumble ? attacker : "", r.defenseFumble ? defender : ""].filter(Boolean).join(", ");
