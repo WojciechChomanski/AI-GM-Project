@@ -117,16 +117,26 @@ test("condition bands", () => {
   assert.equal(conditionMultiplier(0, 11), 0);
 });
 
-test("lazy migration from old data; per-zone split is the existing even split", () => {
+test("lazy migration from old data; per-zone split is by standard zone HP (Option B)", () => {
   const fp = armors["Heavy_Medium.standard"];
   assert.equal(fp.coverage.length, 13);
-  assert.equal(perZoneArmorDurability(143, fp.coverage), 11);
+  const split = perZoneArmorDurability(143, fp.coverage);
+  near(split.chest, 28.6);
+  near(split.left_upper_leg, 143 * 13 / 100);
+  near(split.left_lower_arm, 143 * 3 / 100);
+  near(Object.values(split).reduce((a, b) => a + b, 0), 143);
+  const rc = armors["Light_Medium.standard"];
+  const rs = perZoneArmorDurability(rc.durability.max, rc.coverage);
+  near(rs.chest, 50 * 20 / 32);
+  near(Object.values(rs).reduce((a, b) => a + b, 0), 50);
+  assert.deepEqual(perZoneArmorDurability(40, ["chest"]), { chest: 40 });
   const zs = armorZoneState(fp);
   assert.equal(Object.keys(zs).length, 13);
-  assert.deepEqual(zs.chest, { value: 11, max: 11, original_max: 11, marks: 0, counter: 0 });
+  assert.deepEqual(zs.chest, { value: 28.6, max: 28.6, original_max: 28.6, marks: 0, counter: 0 });
   assert.deepEqual(armorWholeDurability(zs), { value: 143, max: 143 });
   const worn = armorZoneState({ ...fp, durability: { value: 71, max: 143 } });
-  near(worn.chest.value, 11 * 71 / 143, 1e-4);
+  near(worn.chest.value, 28.6 * 71 / 143, 1e-4);
+  near(worn.left_lower_arm.value, 143 * 3 / 100 * 71 / 143, 1e-4);
   assert.deepEqual(weaponWearState(weapons.longsword), { value: 65, max: 65, original_max: 65, marks: 0, counter: 0 });
   assert.equal(weaponWearState({ durability: 0 }), null);
   const heater = gear.heater.system;
@@ -153,12 +163,11 @@ test("a fresh armour suit gives identical protection to before", () => {
 test("worn armour: condition band and quality reduce the rating; a broken zone gives nothing", () => {
   const fp = piece("fp", "Heavy_Medium.standard");
   const zs = armorZoneState(fp.system);
-  zs.chest = { ...zs.chest, value: 5 };           // 5/11 -> x0.5 (below 50%)
+  zs.chest = { ...zs.chest, value: 13 };          // 13/28.6 -> x0.5 (below 50%)
   assert.equal(effectiveArmor([{ ...fp.system, zoneDurability: zs }], "slashing", "chest"), 7);
   zs.chest = { ...zs.chest, value: 0 };
   assert.equal(effectiveArmor([{ ...fp.system, zoneDurability: zs }], "slashing", "chest"), 0);
-  zs.chest = { ...zs.chest, value: 11, marks: 2 };
-  near(zs.chest.max * 1, 11);
+  zs.chest = { ...zs.chest, value: 28.6, marks: 2 };
   assert.equal(effectiveArmor([{ ...fp.system, zoneDurability: zs }], "slashing", "chest"), 13);
 });
 
@@ -200,7 +209,7 @@ test("spread wear is shared over the hit zones in proportion, with fractions, no
     const u = applyWearToItem(item, f.wear.defender).update;
     if (u) state = u["system.zone_durability"];
   }
-  const wornZones = Object.entries(state).filter(([, s]) => s.value < 11).map(([z]) => z);
+  const wornZones = Object.entries(state).filter(([, s]) => s.value < s.original_max).map(([z]) => z);
   assert.ok(wornZones.length >= 8, wornZones.join(","));
   assert.ok(state.chest.value > 11 - 10, "chest lost less than one point per hit");
 });

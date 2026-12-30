@@ -128,12 +128,26 @@ export function conditionMultiplier(current, max) {
 }
 
 // --- per-zone armour durability ----------------------------------------------------------------------------------
-/** THE per-zone derivation, kept in one place so it can be changed after review.
- *  Existing rule (scripts/armor_system.py ArmorPiece): max(1, max_durability // covered zones), an even split.
- *  OPEN ITEM: with this split Full Plate has 11 per zone while the chest has 20 HP (see the PR). */
+/** THE per-zone derivation, kept in one place. Owner decision (Option B): split the piece's max_durability over its
+ *  covered zones in proportion to zone HP, so bigger zones get more (Full Plate chest 143 x 20 / 100 = 28.6).
+ *  Weights are the STANDARD human zone HP table (character.mjs BASE_ZONES, from scripts/zone_hp.py), not the
+ *  wearer's own zone HP, so an item's durability does not change with who wears it. Floats are kept; the last
+ *  covered zone takes the rounding remainder so the zones sum exactly to max_durability.
+ *  -> { zone: durability } */
 export function perZoneArmorDurability(maxDurability, coverage) {
-  const zones = (Array.isArray(coverage) && coverage.length) || 1;
-  return Math.max(1, Math.floor(num(maxDurability) / zones));
+  const zones = Array.isArray(coverage) ? coverage : [];
+  const md = Math.max(0, num(maxDurability));
+  const out = {};
+  if (!zones.length) return out;
+  const w = zones.map((z) => BASE_ZONES[z] || 1);
+  const wsum = w.reduce((a, b) => a + b, 0);
+  let used = 0;
+  zones.forEach((z, i) => {
+    const v = i === zones.length - 1 ? round6(md - used) : round6(md * w[i] / wsum);
+    out[z] = Math.max(0, v);
+    used = round6(used + out[z]);
+  });
+  return out;
 }
 
 const freshZone = (orig) => ({ value: orig, max: orig, original_max: orig, marks: 0, counter: 0 });
@@ -154,14 +168,15 @@ export function armorZoneState(system) {
   const stored = sys.zone_durability && typeof sys.zone_durability === "object" ? sys.zone_durability : null;
   const whole = sys.durability && typeof sys.durability === "object" ? sys.durability : null;
   const perZone = perZoneArmorDurability(whole ? whole.max : 0, coverage);
+  const fallbackOf = (z) => (z in perZone ? perZone[z] : 0);
   const out = {};
   let frac = 1;
   if (whole && num(whole.max) > 0 && Number.isFinite(Number(whole.value))) frac = Math.max(0, Math.min(1, num(whole.value) / num(whole.max)));
   for (const z of coverage) {
-    if (stored && stored[z] && typeof stored[z] === "object") out[z] = normalizeZone(stored[z], perZone);
+    if (stored && stored[z] && typeof stored[z] === "object") out[z] = normalizeZone(stored[z], fallbackOf(z));
     else if (whole && num(whole.max) > 0) {
-      const s = freshZone(perZone);
-      s.value = round6(perZone * frac);
+      const s = freshZone(fallbackOf(z));
+      s.value = round6(fallbackOf(z) * frac);
       out[z] = s;
     }
   }
