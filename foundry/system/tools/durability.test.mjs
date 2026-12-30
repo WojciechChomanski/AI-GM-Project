@@ -260,7 +260,7 @@ test("a broken weapon does no weapon damage; a broken shield can't block", () =>
   assert.equal(r.damage, 0);
   assert.ok(!wear.defender.some((e) => e.kind === "armor"));
   const bs = shield("bk", "buckler");
-  bs.system.wear = { value: 0, original_max: 15, marks: 0, counter: 0 };
+  bs.system.wear = { value: 0, original_max: 20, marks: 0, counter: 0 };
   assert.equal(shieldBroken(bs.system), true);
   const f = fight(weapon("ls", "longsword"), weapon("ms", "messer"), { defense: "block", rolls: [6, 99], shieldItem: bs });
   assert.equal(f.r.defense, "parry");

@@ -627,6 +627,6 @@ test("combat.mjs: a parry wears both weapons; a block wears the shield only", as
   assert.equal(f.hit, false);
   assert.equal(f.defense, "block");
   assert.equal(wearOf(k2.items.find((i) => i.system.source_id === "longsword")).value, 64.5);
-  assert.equal(wearOf(s2.items.find((i) => i.system.source_id === "buckler")).value, 14);
+  assert.equal(wearOf(s2.items.find((i) => i.system.source_id === "buckler")).value, 19);
   assert.equal(wearOf(s2.items.find((i) => i.system.source_id === "messer")), null);
 });
