@@ -147,8 +147,8 @@ def test_no_gm_only_stat_keys_in_packs(tmp_path):
 
 def test_version_and_pack_banners_exist():
     m = manifest()
-    assert m["version"] == "0.5.3"
-    assert m["download"].endswith("/releases/download/v0.5.3/breath-and-the-veil.zip")
+    assert m["version"] == "0.5.4"
+    assert m["download"].endswith("/releases/download/v0.5.4/breath-and-the-veil.zip")
     banners = os.path.join(SYS, "assets", "banners")
     for pack in m["packs"]:
         assert pack["banner"] == f"assets/banners/{pack['name']}.webp"
@@ -333,3 +333,21 @@ def test_chatgpt_portraits_ship_without_crusader_heraldry_on_dwarves():
     assert "human-crusader-knight-battlefield-dusk.webp" in names
     assert "dwarf-warrior-hammer-dusk.webp" in names
     assert "dwarf-warrior-axe-dusk.webp" not in names  # red-cross tabard on a dwarf
+
+
+def test_no_placeholder_image_files_in_repo():
+    """Every raster image file in the repository must be larger than 1 KB and not placeholder text."""
+    raster_exts = {".png", ".webp", ".jpg", ".jpeg", ".gif"}
+    bad = []
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for root, dirs, files in os.walk(repo_root):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules", "__pycache__"}]
+        for fn in files:
+            if os.path.splitext(fn)[1].lower() not in raster_exts:
+                continue
+            full = os.path.join(root, fn)
+            sz = os.path.getsize(full)
+            rel = os.path.relpath(full, repo_root)
+            if sz <= 1024:
+                bad.append(f"{rel} ({sz} bytes)")
+    assert not bad, f"Placeholder or tiny raster image files found: {bad}"

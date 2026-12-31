@@ -57,11 +57,20 @@ Hooks.on("preCreateItem", async (item, data, options) => {
     ui.notifications?.error(check.reasons.join(" "));
     return false;
   }
-  options.breathPlan = { removeIds: check.plan.removeIds, addRace: check.plan.addRace.map((d) => {
-    const o = typeof d.toObject === "function" ? d.toObject() : JSON.parse(JSON.stringify(d));
-    delete o._id;
-    return o;
-  }) };
+  if (check.plan.pending && item.type === "class") {
+    item.updateSource({ "flags.breath-and-the-veil.pending": true });
+  }
+  options.breathPlan = {
+    removeIds: check.plan.removeIds,
+    pending: Boolean(check.plan.pending),
+    resolvedPending: Boolean(check.plan.resolvedPending),
+    rejectedPending: check.plan.rejectedPending ? { reasons: check.plan.rejectedPending.reasons } : null,
+    addRace: check.plan.addRace.map((d) => {
+      const o = typeof d.toObject === "function" ? d.toObject() : JSON.parse(JSON.stringify(d));
+      delete o._id;
+      return o;
+    }),
+  };
 });
 
 Hooks.on("createItem", async (item, options) => {
@@ -74,6 +83,19 @@ Hooks.on("createItem", async (item, options) => {
   if (extras.length) await actor.deleteEmbeddedDocuments("Item", extras, { breathApply: true });
   // A Gender item names its race (Human Male -> Human): add that Race item when it is missing or different.
   if (plan?.addRace?.length) await actor.createEmbeddedDocuments("Item", plan.addRace, { breathApply: true });
+  if (plan?.pending && item.type === "class") {
+    ui.notifications?.info(`${item.name} held — drop a Race and Gender to apply.`);
+  }
+  if (plan?.resolvedPending) {
+    const held = actor.items.find((i) => i.type === "class" && i.flags?.["breath-and-the-veil"]?.pending);
+    if (held) {
+      await actor.updateEmbeddedDocuments("Item", [{ _id: held.id, "flags.breath-and-the-veil.pending": false }], { breathApply: true });
+      ui.notifications?.info(`${held.name} applied.`);
+    }
+  }
+  if (plan?.rejectedPending?.reasons?.length) {
+    ui.notifications?.error(plan.rejectedPending.reasons.join(" "));
+  }
   await applyIdentity(actor);
 });
 

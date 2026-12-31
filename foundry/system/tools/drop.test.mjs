@@ -1,12 +1,13 @@
 // node --test tools/   (after `npm run build`)
-// v0.5.3: class / race / gender drops apply starting values; art in the built packs resolves.
+// v0.5.4: class / race / gender drops apply starting values; pending class hold; skill sync; active magic canon; real art > 1 KB.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  planIdentityDrop, keepDamageShare, computeCharacter, isHiddenStat, isCrusaderLine, ATTRIBUTES,
+  planIdentityDrop, planSkillSync, keepDamageShare, computeCharacter, isHiddenStat, isCrusaderLine,
+  canUseActiveMagic, isPendingClass, FLAG_SCOPE, CLASS_SKILL_SOURCE, ACTIVE_MAGIC_SOURCE, ATTRIBUTES,
 } from "../breath-and-the-veil/module/character.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,9 +25,22 @@ const genders = loadPack("genders");
 const classes = loadPack("classes");
 
 let seq = 0;
-/** Minimal actor: embedded items plus resources, driven only through planIdentityDrop. */
+/** Minimal actor: embedded items plus resources, driven through planIdentityDrop + planSkillSync. */
 function newActor() {
   return { items: [], resources: null };
+}
+
+function syncActorSkills(actor, wanted) {
+  const existing = actor.items.filter((i) => i.type === "skill");
+  const { removeIds, updates, create } = planSkillSync(existing, wanted);
+  actor.items = actor.items.filter((i) => !removeIds.includes(i.id));
+  for (const u of updates) {
+    const it = actor.items.find((i) => i.id === u._id);
+    if (it) it.system.rank = u["system.rank"];
+  }
+  for (const c of create) {
+    actor.items.push({ ...structuredClone(c), id: "sk" + (++seq) });
+  }
 }
 
 function drop(actor, incoming) {
@@ -34,10 +48,21 @@ function drop(actor, incoming) {
   if (!plan.ok) return plan;
   actor.items = actor.items.filter((i) => !plan.removeIds.includes(i.id));
   for (const d of plan.addRace) actor.items.push({ ...structuredClone(d), id: "auto" + (++seq) });
-  if (!actor.items.includes(incoming)) actor.items.push({ ...structuredClone(incoming), id: "drop" + (++seq) });
+  if (!actor.items.includes(incoming)) {
+    const copy = { ...structuredClone(incoming), id: "drop" + (++seq) };
+    if (plan.pending && copy.type === "class") {
+      copy.flags = { ...(copy.flags || {}), [FLAG_SCOPE]: { ...(copy.flags?.[FLAG_SCOPE] || {}), pending: true } };
+    }
+    actor.items.push(copy);
+  }
+  if (plan.resolvedPending) {
+    const held = actor.items.find((i) => i.type === "class" && isPendingClass(i));
+    if (held) held.flags[FLAG_SCOPE].pending = false;
+  }
   const kept = keepDamageShare(actor.resources, plan.computed);
   actor.resources = { zones: kept.zones, hp: kept.hp, stamina: kept.stamina };
   actor.computed = plan.computed;
+  syncActorSkills(actor, plan.computed.skills);
   return plan;
 }
 
@@ -45,7 +70,8 @@ function snapshot(actor) {
   const c = actor.computed;
   return JSON.stringify({
     details: c.details, attributes: c.attributes, resources: actor.resources, inventory: c.inventory,
-    skills: c.skills, items: actor.items.map((i) => [i.type, i.system.source_id]).sort(),
+    skills: c.skills, activeMagic: c.activeMagic,
+    items: actor.items.map((i) => [i.type, i.system.source_id]).sort(),
   });
 }
 
@@ -131,22 +157,153 @@ test("Crusader line stays Human Male even if the class item lost its locks", () 
   assert.match(p.reasons.join(" "), /Human Male only/);
 });
 
-test("a class dropped before race and gender is still refused (existing rule)", () => {
+test("Decision 1: class dropped before race and gender is held and auto-applied once both arrive", () => {
+  // Valid resolution: Crusader Knight -> Human Male
   const a = newActor();
-  const p = drop(a, C("Crusader_Knight"));
-  assert.equal(p.ok, false);
-  assert.match(p.reasons.join(" "), /Race and a Gender/);
+  const hold = drop(a, C("Crusader_Knight"));
+  assert.equal(hold.ok, true);
+  assert.equal(hold.pending, true);
+  assert.equal(a.computed.details.class_name, "", "pending class not applied prematurely");
+  assert.equal(a.resources.hp.max, 100);
+  const heldItem = a.items.find((i) => i.type === "class");
+  assert.equal(isPendingClass(heldItem), true);
+
+  // Drop Race only: still pending until Gender arrives
+  const raceOnly = drop(a, R("Human"));
+  assert.equal(raceOnly.ok, true);
+  assert.equal(raceOnly.pending, true);
+  assert.equal(a.computed.details.class_name, "");
+
+  // Drop Gender: resolves pending Crusader Knight automatically
+  const res = drop(a, G("Human_Male"));
+  assert.equal(res.ok, true);
+  assert.equal(res.pending, false);
+  assert.equal(res.resolvedPending, true);
+  assert.equal(res.rejectedPending, null);
+  assert.equal(a.computed.details.class_name, "Crusader_Knight");
+  assert.equal(a.computed.attributes.strength.value, 47);
+  assert.equal(a.resources.hp.max, 115);
+  assert.equal(a.resources.stamina.max, 110);
+  assert.equal(isPendingClass(a.items.find((i) => i.type === "class")), false);
 });
 
-test("male classes get no active magic: drops create no ability or spell items", () => {
+test("Decision 1: held class is refused and cleared if resolved race/gender violates canon", () => {
+  for (const cls of ["Crusader_Knight", "Holy_Judge"]) {
+    for (const g of ["Human_Female", "Dwarf_Male", "Elf_Male"]) {
+      const a = newActor();
+      assert.equal(drop(a, C(cls)).pending, true);
+      const res = drop(a, G(g));
+      assert.equal(res.ok, true, "valid gender drop still succeeds");
+      assert.equal(res.resolvedPending, false);
+      assert.ok(res.rejectedPending, cls + " rejected on " + g);
+      assert.ok(res.rejectedPending.reasons.length > 0);
+      assert.ok(!a.items.some((i) => i.type === "class"), "pending class cleared");
+      assert.equal(a.computed.details.class_name, "");
+    }
+  }
+});
+
+test("Decision 2: Rogue uses formula values for max HP and max stamina (formula takes precedence)", () => {
+  const a = newActor();
+  drop(a, G("Human_Male"));
+  const p = drop(a, C("Rogue"));
+  assert.equal(p.ok, true);
+  // rules/classes/rogue.json has base_stats { max_hp: 55, max_stamina: 70 }, which must be ignored.
+  assert.equal(C("Rogue").system.rules.base_stats.max_hp, 55);
+  assert.equal(C("Rogue").system.rules.base_stats.max_stamina, 70);
+  assert.equal(a.resources.hp.max, 100, "formula HP 100, not 55");
+  assert.equal(a.resources.stamina.max, 100, "formula stamina 100, not 70");
+});
+
+test("Decision 3: class change removes previous class starting skills while keeping manual skills", () => {
+  const a = newActor();
+  drop(a, G("Human_Male"));
+  drop(a, C("Knight"));
+  const knightSkills = a.items.filter((i) => i.type === "skill");
+  assert.ok(knightSkills.some((s) => s.system.source_id === "riding"));
+  assert.ok(knightSkills.every((s) => s.flags?.[FLAG_SCOPE]?.source === CLASS_SKILL_SOURCE));
+
+  // Player adds a manual skill (no class source flag)
+  a.items.push({
+    id: "manual1",
+    name: "Lockpicking",
+    type: "skill",
+    system: { source_id: "lockpicking", rank: 2, rules: {} },
+  });
+
+  // Switch class to Rogue: Knight's class-granted skills (like riding) are removed; manual skill stays
+  drop(a, C("Rogue"));
+  const afterIds = a.items.filter((i) => i.type === "skill").map((s) => s.system.source_id);
+  assert.ok(!afterIds.includes("riding"), "previous class starting skill removed");
+  assert.ok(afterIds.includes("lockpicking"), "manually added skill preserved");
+  const manual = a.items.find((i) => i.id === "manual1");
+  assert.equal(manual.system.rank, 2);
+  assert.notEqual(manual.flags?.[FLAG_SCOPE]?.source, CLASS_SKILL_SOURCE);
+});
+
+test("Decision 4: active magic is allowed ONLY for Female Human and Female Elf (rules/core_rules.txt lines 8, 9, 15, 16)", () => {
+  // Pure helper checks
+  assert.equal(canUseActiveMagic("Human", "Female"), true);
+  assert.equal(canUseActiveMagic("Elf", "Female"), true);
+  assert.equal(canUseActiveMagic("Dwarf", "Female"), false);
+  assert.equal(canUseActiveMagic("Human", "Male"), false);
+  assert.equal(canUseActiveMagic("Elf", "Male"), false);
+  assert.equal(canUseActiveMagic("Dwarf", "Male"), false);
+  assert.equal(canUseActiveMagic("Ogre", "Male"), false);
+
+  // Female Human / Female Elf with Veil Sorceress or Mage get active magic
+  for (const g of ["Human_Female", "Elf_Female"]) {
+    for (const cls of ["Veil_Sorceress", "Mage"]) {
+      const a = newActor();
+      drop(a, G(g));
+      assert.equal(drop(a, C(cls)).ok, true, cls + " on " + g);
+      assert.ok(a.computed.activeMagic.length > 0, cls + " on " + g + " receives active magic");
+    }
+  }
+
+  // Unlocked custom magic class on any male, female dwarf, or ogre must NEVER grant active magic
+  const unlockedMagic = structuredClone(C("Veil_Sorceress"));
+  unlockedMagic.system.allowed_races = [];
+  unlockedMagic.system.allowed_genders = [];
+  delete unlockedMagic.system.rules.allowed_races;
+  delete unlockedMagic.system.rules.allowed_genders;
+  for (const g of ["Human_Male", "Elf_Male", "Dwarf_Male", "Ogre_Male"]) {
+    const a = newActor();
+    drop(a, G(g));
+    drop(a, unlockedMagic);
+    assert.deepEqual(a.computed.activeMagic, [], g + " gets no active magic");
+    assert.ok(!a.computed.features.some((f) => /Fade Step|Veil Fog/i.test(f.name)), g + " gets no active-magic features");
+  }
+  // Female Dwarf (via synthetic gender item) also gets no active magic
+  const dwarfFemale = { name: "Dwarf Female", type: "gender", system: { source_id: "Dwarf_Female", race: "Dwarf", gender: "Female", rules: {} } };
+  const df = computeCharacter({ raceItem: R("Dwarf"), genderItem: dwarfFemale, classItem: unlockedMagic });
+  assert.deepEqual(df.activeMagic, [], "Dwarf Female gets no active magic");
+
+  // Changing gender from Human Female -> Human Male strips class-granted active magic
+  const switcher = newActor();
+  drop(switcher, G("Human_Female"));
+  drop(switcher, unlockedMagic);
+  assert.ok(switcher.computed.activeMagic.length > 0);
+  switcher.items.push({
+    id: "am1", name: "Veil Fog", type: "talent",
+    flags: { [FLAG_SCOPE]: { source: ACTIVE_MAGIC_SOURCE } },
+    system: { source_id: "veil_fog", rules: {} },
+  });
+  drop(switcher, G("Human_Male"));
+  assert.deepEqual(switcher.computed.activeMagic, [], "active magic stripped on gender change to Male");
+  assert.ok(!switcher.items.some((i) => i.id === "am1"), "class-granted active magic item removed");
+});
+
+test("male classes and Breath stay strictly passive: no active magic and no spell items", () => {
   for (const [g, cls] of [["Human_Male", "Crusader_Knight"], ["Human_Male", "Knight"], ["Human_Male", "Holy_Judge"],
     ["Human_Male", "Warrior"], ["Human_Male", "Rogue"], ["Human_Male", "Outlaw_Mercenary_Warrior"],
     ["Dwarf_Male", "Stonewarden"], ["Elf_Male", "Warrior"]]) {
     const a = newActor();
     drop(a, G(g));
     assert.equal(drop(a, C(cls)).ok, true, cls);
+    assert.deepEqual(a.computed.activeMagic, [], cls + " has no active magic");
     const types = new Set(a.items.map((i) => i.type));
-    for (const t of types) assert.ok(["race", "gender", "class"].includes(t), cls + " created " + t);
+    for (const t of types) assert.ok(["race", "gender", "class", "skill"].includes(t), cls + " created " + t);
   }
 });
 
@@ -183,10 +340,12 @@ test("re-dropping the same items is idempotent", () => {
   assert.equal(a.items.filter((i) => i.type === "gender").length, 1);
 });
 
-test("drop order does not matter once race, gender and class are all present", () => {
+test("drop order does not matter once race, gender and class are all present (including class first)", () => {
   const orders = [
     [G("Human_Male"), R("Human"), C("Crusader_Knight")],
     [R("Human"), G("Human_Male"), C("Crusader_Knight")],
+    [C("Crusader_Knight"), G("Human_Male")],
+    [C("Crusader_Knight"), R("Human"), G("Human_Male")],
     [R("Human"), G("Human_Male"), C("Knight"), C("Crusader_Knight")],
   ];
   const snaps = orders.map((seqDrops) => {
@@ -225,8 +384,8 @@ test("wounded characters keep their damage share when identity is re-applied; un
   assert.equal(keepDamageShare(previous, dwarfKnight).stamina.value, 55);
 });
 
-test("every img and token texture in the built packs resolves to a shipped file or a Foundry core icon", () => {
-  const missing = [];
+test("every img and token texture in the built packs resolves to a real shipped file (> 1 KB) or a Foundry core icon", () => {
+  const bad = [];
   let checked = 0;
   const check = (p, where) => {
     if (!p) return;
@@ -234,7 +393,11 @@ test("every img and token texture in the built packs resolves to a shipped file 
     if (p.startsWith("icons/")) return; // Foundry core icons
     assert.ok(p.startsWith("systems/breath-and-the-veil/"), where + " unexpected path " + p);
     const f = path.join(sys, p.slice("systems/breath-and-the-veil/".length));
-    if (!fs.existsSync(f) || fs.statSync(f).size === 0) missing.push(where + " -> " + p);
+    if (!fs.existsSync(f)) {
+      bad.push(where + " -> MISSING " + p);
+    } else if (fs.statSync(f).size <= 1024) {
+      bad.push(where + " -> TOO SMALL (" + fs.statSync(f).size + " bytes) " + p);
+    }
   };
   for (const pack of fs.readdirSync(src)) {
     for (const f of fs.readdirSync(path.join(src, pack)).filter((x) => x.endsWith(".json"))) {
@@ -247,11 +410,30 @@ test("every img and token texture in the built packs resolves to a shipped file 
     }
   }
   assert.ok(checked > 200, "checked " + checked);
-  assert.deepEqual(missing, []);
+  assert.deepEqual(bad, []);
 });
 
-test("newly wired icons: Throwing Knife and Wheellock Pistol", () => {
+test("Ser Caldran Vael and the three bandits have their own unique portraits wired as img and prototypeToken", () => {
+  const actors = loadPack("actors");
+  const expected = {
+    "Ser Caldran Vael": "systems/breath-and-the-veil/assets/portraits/art/ser-caldran-vael.webp",
+    "Bandit Cutthroat": "systems/breath-and-the-veil/assets/portraits/art/bandit-cutthroat.webp",
+    "Bandit Axeman": "systems/breath-and-the-veil/assets/portraits/art/bandit-axeman.webp",
+    "Bandit Swordsman": "systems/breath-and-the-veil/assets/portraits/art/bandit-swordsman.webp",
+  };
+  for (const [name, img] of Object.entries(expected)) {
+    const doc = actors.find((a) => a.name === name);
+    assert.ok(doc, "actor present: " + name);
+    assert.equal(doc.img, img, name + " img");
+    assert.equal(doc.prototypeToken?.texture?.src, img, name + " token");
+  }
+});
+
+test("newly wired icons: Throwing Knife, Wheellock Pistol, Brigandine and Scale Mail", () => {
   const w = loadPack("weapons");
   assert.equal(bySource(w, "throwing_knife").img, "systems/breath-and-the-veil/assets/icons/items/weapons/throwing_knife.webp");
   assert.equal(bySource(w, "wheellock_pistol").img, "systems/breath-and-the-veil/assets/icons/items/weapons/wheellock_pistol.webp");
+  const ar = loadPack("armor");
+  assert.equal(bySource(ar, "Medium_Light.standard").img, "systems/breath-and-the-veil/assets/icons/items/armor/medium_light-standard.webp");
+  assert.equal(bySource(ar, "Medium_Medium.standard").img, "systems/breath-and-the-veil/assets/icons/items/armor/medium_medium-standard.webp");
 });
