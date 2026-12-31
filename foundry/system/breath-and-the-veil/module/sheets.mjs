@@ -4,7 +4,7 @@ const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
 import { ATTRIBUTES } from "./data.mjs";
 import {
   classPageView, grantedFeatures, portraitPath, classIconPath, startingSkills,
-  carryCapacity, sumCarriedWeight, computeCharacter, canAssign,
+  carryCapacity, sumCarriedWeight, computeCharacter, canAssign, planIdentityDrop, keepDamageShare,
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
@@ -42,18 +42,26 @@ export async function applyIdentity(actor) {
   const img = typeof art === "string" ? art : await resolveArt(art.preferred, art.fallback);
   const currentImg = actor.img || "";
   const isOurs = !currentImg || currentImg.includes(`${SYS}/assets/portraits/`) || currentImg.includes("icons/svg/mystery-man");
+  // Maxima are recomputed from race + gender + class; wounds keep their share of the old maximum.
+  const kept = keepDamageShare(actor.system?.resources, computed);
   const patch = {
     "system.details.race": computed.details.race,
     "system.details.gender": computed.details.gender,
     "system.details.class_name": computed.details.class_name,
     "system.details.mass": computed.details.mass,
     "system.attributes": computed.attributes,
-    "system.resources.hp": computed.resources.hp,
-    "system.resources.stamina": computed.resources.stamina,
-    "system.resources.zones": computed.resources.zones,
+    "system.resources.hp": kept.hp,
+    "system.resources.stamina": kept.stamina,
+    "system.resources.zones": kept.zones,
     "system.inventory.carry_capacity": computed.inventory.carry_capacity,
   };
-  if (isOurs) patch.img = img;
+  if (isOurs) {
+    patch.img = img;
+    const tokenSrc = actor.prototypeToken?.texture?.src || "";
+    if (!tokenSrc || tokenSrc.includes(`${SYS}/assets/portraits/`) || tokenSrc.includes("icons/svg/mystery-man")) {
+      patch["prototypeToken.texture.src"] = img;
+    }
+  }
   await actor.update(patch);
   await syncSkills(actor, computed.skills);
   return computed;
@@ -80,25 +88,9 @@ async function syncSkills(actor, wanted) {
   if (create.length) await actor.createEmbeddedDocuments("Item", create, { breathApply: true });
 }
 
-export function previewAssignment(actor, incoming) {
-  const parts = identityItems(actor);
-  if (incoming?.type === "race") parts.raceItem = incoming;
-  if (incoming?.type === "gender") {
-    parts.genderItem = incoming;
-    // Gender items are race-specific: a Human Male drop implies Human.
-    if (incoming.system?.race && parts.raceItem && parts.raceItem.system?.source_id
-        && incoming.system.race !== parts.raceItem.system.source_id
-        && incoming.system.race !== parts.raceItem.name) {
-      parts.raceItem = { name: incoming.system.race, type: "race", system: { source_id: incoming.system.race, rules: {} } };
-    }
-  }
-  if (incoming?.type === "class") parts.classItem = incoming;
-  const race = parts.raceItem?.system?.source_id || parts.raceItem?.name || parts.genderItem?.system?.race || "";
-  const gender = parts.genderItem?.system?.gender || "";
-  return canAssign({
-    race, gender, classItem: parts.classItem, raceItem: parts.raceItem, genderItem: parts.genderItem,
-    requireIdentityItems: incoming?.type === "class",
-  });
+export function previewAssignment(actor, incoming, raceDocs = []) {
+  const plan = planIdentityDrop({ items: [...actor.items], incoming, raceDocs });
+  return { ok: plan.ok, reasons: plan.reasons, plan };
 }
 
 export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {

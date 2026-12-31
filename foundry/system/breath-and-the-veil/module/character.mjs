@@ -37,7 +37,10 @@ export const ZONE_LAYOUT = [
   { id: "left_lower_leg",  label: "L Shin",      left: 300, top: 480 },
 ];
 
-export const HIDDEN_STAT = /^(faith|virtue|piety|holy_?fury\w*|corruption\w*|stress\w*|reputation\w*)$/i;
+// Same hidden list as scripts/build_foundry_packs.py HIDDEN_KEY (adds suspicion, stain*, rule_ward and the ledger keys).
+export const HIDDEN_STAT = new RegExp("^(faith|virtue|piety|holy_?fury\\w*|corruption\\w*|stress\\w*|reputation\\w*|suspicion\\w*"
+  + "|church_favour|hunter_zeal|hunter_greed|political_cost|rule_ward\\w*|stain\\w*|virtue_ceiling|venial_stain\\w*"
+  + "|grave_stain\\w*|rule_kept\\w*|open_grave\\w*|rule_of_life)$", "i");
 
 const LEGACY_CLASS_SCALE = 3; // matches scripts/character_loader.py
 const SYS = "systems/breath-and-the-veil";
@@ -311,6 +314,101 @@ export function computeCharacter({ raceItem, genderItem, classItem, talents = []
     skills: startingSkills(classItem),
     features: grantedFeatures(raceItem, classItem),
   };
+}
+
+/** Permanent canon: Crusader Knight and its vocations (Templar, Holy Judge, Cleric) are Human Male only,
+ * even if a class file ever loses its race_lock / gender_lock. */
+export const CRUSADER_LINE = new Set(["crusader_knight", "templar", "holy_judge", "cleric"]);
+
+export function isCrusaderLine(classItem) {
+  if (!classItem) return false;
+  const ids = [classItem.system?.source_id, classItem.name, itemRules(classItem).vocation_of]
+    .map((x) => String(x || "").trim().toLowerCase().replace(/\s+/g, "_"));
+  return ids.some((id) => CRUSADER_LINE.has(id));
+}
+
+/**
+ * Re-applying identity recomputes every maximum from race + gender + class (never adds on top, so a re-drop is
+ * idempotent and the drop order does not matter). Current damage is kept as a share of the old maximum:
+ * an unwounded zone stays full, a wounded zone keeps value/max, and the same for stamina.
+ */
+export function keepDamageShare(previous, computed) {
+  const zones = {};
+  for (const id of ZONE_IDS) {
+    const next = computed.resources.zones[id] || { value: 0, max: 0 };
+    const max = Number(next.max) || 0;
+    const prev = previous?.zones?.[id];
+    let value = max;
+    if (prev && Number(prev.max) > 0 && Number(prev.value) < Number(prev.max)) {
+      value = Math.max(0, Math.min(max, pyRound(max * Math.max(0, Number(prev.value)) / Number(prev.max))));
+    }
+    zones[id] = { value, max };
+  }
+  const staMax = Number(computed.resources.stamina.max) || 0;
+  const ps = previous?.stamina;
+  let sta = staMax;
+  if (ps && Number(ps.max) > 0 && Number(ps.value) < Number(ps.max)) {
+    sta = Math.max(0, Math.min(staMax, pyRound(staMax * Math.max(0, Number(ps.value)) / Number(ps.max))));
+  }
+  return { zones, hp: sumZones(zones), stamina: { value: sta, max: staMax } };
+}
+
+/**
+ * Pure drop planner used by the sheet hooks and the tests. "items" are the actor's embedded items,
+ * "incoming" the dropped Item data. Returns { ok, reasons, removeIds, addRace, computed, parts }.
+ * - A refused drop (canAssign or the Crusader line canon) changes nothing.
+ * - An accepted race / gender / class replaces the earlier item of the same type.
+ * - A gender item names its race (Human Male -> Human). Dropped without a Race item, the matching Race item
+ *   from "raceDocs" (the races pack) is added, so "Human Male" alone gives the Human race values.
+ * - A gender item of another race replaces the Race item the same way.
+ */
+export function planIdentityDrop({ items = [], incoming, raceDocs = [] } = {}) {
+  const of = (type) => items.find((i) => i.type === type);
+  const parts = { raceItem: of("race"), genderItem: of("gender"), classItem: of("class") };
+  const removeIds = [];
+  const addRace = [];
+  const type = incoming?.type;
+  const idOf = (i) => i?.id ?? i?._id;
+  if (type === "race") {
+    if (parts.raceItem) removeIds.push(idOf(parts.raceItem));
+    parts.raceItem = incoming;
+  } else if (type === "gender") {
+    if (parts.genderItem) removeIds.push(idOf(parts.genderItem));
+    parts.genderItem = incoming;
+    const want = incoming.system?.race;
+    const have = parts.raceItem?.system?.source_id || parts.raceItem?.name;
+    if (want && (!parts.raceItem || !eq(have, want))) {
+      const doc = raceDocs.find((d) => eq(d.system?.source_id || d.name, want));
+      if (parts.raceItem) removeIds.push(idOf(parts.raceItem));
+      if (doc) {
+        parts.raceItem = doc;
+        addRace.push(doc);
+      } else {
+        parts.raceItem = { name: want, type: "race", system: { source_id: want, rules: {} } };
+      }
+    }
+  } else if (type === "class") {
+    if (parts.classItem) removeIds.push(idOf(parts.classItem));
+    parts.classItem = incoming;
+  }
+  const race = parts.raceItem?.system?.source_id || parts.raceItem?.name || parts.genderItem?.system?.race || "";
+  const gender = parts.genderItem?.system?.gender || "";
+  const check = canAssign({
+    race, gender, classItem: parts.classItem, raceItem: parts.raceItem, genderItem: parts.genderItem,
+    requireIdentityItems: type === "class",
+  });
+  const reasons = [...check.reasons];
+  if (parts.classItem && isCrusaderLine(parts.classItem) && race && gender
+      && !(eq(race, "Human") && eq(gender, "Male"))) {
+    const msg = (parts.classItem.name || "Crusader Knight") + " is for Human Male only.";
+    if (!reasons.includes(msg)) reasons.push(msg);
+  }
+  const computed = computeCharacter({
+    ...parts,
+    talents: items.filter((i) => i.type === "talent").map((i) => i.system?.source_id || i.name),
+  });
+  const ok = reasons.length === 0;
+  return { ok, reasons, removeIds: ok ? removeIds.filter(Boolean) : [], addRace: ok ? addRace : [], computed, parts };
 }
 
 function prettyReq(node) {

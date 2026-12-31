@@ -38,25 +38,42 @@ function characterParent(item) {
   return actor && actor.type === "character" ? actor : null;
 }
 
-Hooks.on("preCreateItem", (item, data, options) => {
+const RACE_PACK = `${ID}.races`;
+
+async function raceDocs() {
+  try {
+    const pack = game.packs?.get(RACE_PACK);
+    return pack ? [...await pack.getDocuments()] : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+Hooks.on("preCreateItem", async (item, data, options) => {
   const actor = characterParent(item);
   if (!actor || !IDENTITY.has(item.type) || options?.breathApply) return;
-  const check = previewAssignment(actor, item);
+  const check = previewAssignment(actor, item, item.type === "gender" ? await raceDocs() : []);
   if (!check.ok) {
     ui.notifications?.error(check.reasons.join(" "));
     return false;
   }
+  options.breathPlan = { removeIds: check.plan.removeIds, addRace: check.plan.addRace.map((d) => {
+    const o = typeof d.toObject === "function" ? d.toObject() : JSON.parse(JSON.stringify(d));
+    delete o._id;
+    return o;
+  }) };
 });
 
 Hooks.on("createItem", async (item, options) => {
   const actor = characterParent(item);
   if (!actor || options?.breathApply) return;
   if (!IDENTITY.has(item.type)) return;
-  const extras = actor.items.filter((i) => i.type === item.type && i.id !== item.id);
-  if (extras.length) await actor.deleteEmbeddedDocuments("Item", extras.map((i) => i.id));
-  // Dropping a Gender that names a race: keep details in sync; a matching Race item
-  // may be added by the user from the pack (we do not auto-import from the pack here,
-  // to avoid a second createItem cycle). details.race is still filled by applyIdentity.
+  const plan = options?.breathPlan;
+  const extras = plan ? plan.removeIds.filter((id) => id !== item.id && actor.items.has(id))
+    : actor.items.filter((i) => i.type === item.type && i.id !== item.id).map((i) => i.id);
+  if (extras.length) await actor.deleteEmbeddedDocuments("Item", extras, { breathApply: true });
+  // A Gender item names its race (Human Male -> Human): add that Race item when it is missing or different.
+  if (plan?.addRace?.length) await actor.createEmbeddedDocuments("Item", plan.addRace, { breathApply: true });
   await applyIdentity(actor);
 });
 
