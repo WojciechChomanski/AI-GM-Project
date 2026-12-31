@@ -37,7 +37,10 @@ export const ZONE_LAYOUT = [
   { id: "left_lower_leg",  label: "L Shin",      left: 300, top: 480 },
 ];
 
-export const HIDDEN_STAT = /^(faith|virtue|piety|holy_?fury\w*|corruption\w*|stress\w*|reputation\w*)$/i;
+// Same hidden list as scripts/build_foundry_packs.py HIDDEN_KEY (adds suspicion, stain*, rule_ward and the ledger keys).
+export const HIDDEN_STAT = new RegExp("^(faith|virtue|piety|holy_?fury\\w*|corruption\\w*|stress\\w*|reputation\\w*|suspicion\\w*"
+  + "|church_favour|hunter_zeal|hunter_greed|political_cost|rule_ward\\w*|stain\\w*|virtue_ceiling|venial_stain\\w*"
+  + "|grave_stain\\w*|rule_kept\\w*|open_grave\\w*|rule_of_life)$", "i");
 
 const LEGACY_CLASS_SCALE = 3; // matches scripts/character_loader.py
 const SYS = "systems/breath-and-the-veil";
@@ -238,28 +241,96 @@ export function startingSkills(classItem) {
     .map(([id, rank]) => ({ source_id: id, rank: typeof rank === "number" ? rank : 0 }));
 }
 
-export function grantedFeatures(raceItem, classItem) {
+/**
+ * Permanent canon (rules/core_rules.txt lines 8, 9, 15, 16, 17):
+ * Active magic / casting is allowed ONLY for female Humans and female Elves (any class that defines it).
+ * Female Dwarves, Ogres, and all males get NO active magic. Breath stays strictly passive.
+ */
+export function canUseActiveMagic(race, gender) {
+  return eq(gender, "Female") && (eq(race, "Human") || eq(race, "Elf"));
+}
+
+export function isActiveMagicAbility(id, info = {}, classRules = {}) {
+  const typeStr = String(info?.type || "");
+  if (/passive/i.test(typeStr)) return false;
+  const power = String(classRules?.power_source || "");
+  if (/^breath$/i.test(power.trim())) return false; // Breath is strictly passive
+  if (id === "active") return true;
+  if (/active|spell|cast|ritual|pact|veil/i.test(typeStr)) return true;
+  if (/veil|magic|arcane/i.test(power)) return true;
+  return false;
+}
+
+/** Extract active-magic entries defined by a class file (hidden-stat keys omitted). */
+export function classActiveMagic(classItem) {
+  if (!classItem) return [];
+  const r = omitHidden(itemRules(classItem));
+  const out = [];
+  const seen = new Set();
+  const push = (id, name, text) => {
+    const key = String(id || name).toLowerCase();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push({ id: String(id || key), name: String(name || id).replace(/_/g, " "), text: String(text || "") });
+  };
+  const abilities = r.abilities || {};
+  const progression = asList(r.progression);
+  const tier1 = progression.find((p) => p && p.tier === 1) || progression[0];
+  for (const id of asList(tier1?.abilities_gain)) {
+    const info = abilities[id] || {};
+    if (isActiveMagicAbility(id, info, r)) {
+      push(id, String(id).replace(/_/g, " "), info.effect || info.note || info.type || "");
+    }
+  }
+  for (const entry of asList(abilities.active)) {
+    if (entry && typeof entry === "object") {
+      push(entry.id || entry.name, entry.name || entry.id, entry.effect || entry.description || "");
+    } else if (entry) {
+      push(String(entry).toLowerCase().replace(/[^a-z0-9]+/g, "_"), String(entry), "");
+    }
+  }
+  for (const entry of [...asList(r.spells), ...asList(r.active_magic)]) {
+    if (entry && typeof entry === "object") {
+      push(entry.id || entry.name, entry.name || entry.id, entry.effect || entry.description || "");
+    } else if (entry) {
+      push(String(entry).toLowerCase().replace(/[^a-z0-9]+/g, "_"), String(entry), "");
+    }
+  }
+  return out;
+}
+
+export function grantedFeatures(raceItem, classItem, { race = "", gender = "" } = {}) {
   const features = [];
+  const allowActiveMagic = (race || gender) ? canUseActiveMagic(race, gender) : true;
   for (const a of asList(itemRules(raceItem).abilities)) {
     if (a && typeof a === "object") features.push({ source: "race", name: a.name || "Ability", text: a.description || "" });
     else if (a) features.push({ source: "race", name: String(a), text: "" });
   }
-  for (const t of asList(itemRules(classItem).traits)) {
+  const cRules = omitHidden(itemRules(classItem));
+  for (const t of asList(cRules.traits)) {
     if (t && typeof t === "object") features.push({ source: "class", name: t.name || "Trait", text: t.description || t.effect || "" });
     else if (t) features.push({ source: "class", name: String(t), text: "" });
   }
   // Tier-1 abilities (the ones a starting character actually has).
-  const progression = asList(itemRules(classItem).progression);
+  const progression = asList(cRules.progression);
   const tier1 = progression.find((p) => p && p.tier === 1) || progression[0];
   const gained = asList(tier1?.abilities_gain);
-  const abilities = itemRules(classItem).abilities || {};
+  const abilities = cRules.abilities || {};
   for (const id of gained) {
     const info = abilities[id] || {};
+    if (!allowActiveMagic && isActiveMagicAbility(id, info, cRules)) continue;
     features.push({
       source: "class",
       name: String(id).replace(/_/g, " "),
       text: info.effect || info.note || info.type || "",
     });
+  }
+  if (allowActiveMagic) {
+    for (const entry of asList(abilities.active)) {
+      const name = (entry && typeof entry === "object") ? (entry.name || entry.id || "Spell") : String(entry);
+      const text = (entry && typeof entry === "object") ? (entry.effect || entry.description || "") : "";
+      features.push({ source: "class", name, text });
+    }
   }
   return features;
 }
@@ -280,6 +351,7 @@ export function computeCharacter({ raceItem, genderItem, classItem, talents = []
     attributes[key] = { value: Math.min(raw, cap), max: cap };
   }
   const raceRules = itemRules(raceItem);
+  // Formula takes precedence over class base_stats.max_hp / base_stats.max_stamina (e.g. Rogue 55 / 70).
   const zoneMax = scaledZones(hpMultiplier({
     raceHpBonus: raceRules.stats?.hp_bonus || 0,
     classHpPercent: classHpPercent(itemRules(classItem)),
@@ -309,7 +381,241 @@ export function computeCharacter({ raceItem, genderItem, classItem, talents = []
     },
     inventory: { carry_capacity: capacity },
     skills: startingSkills(classItem),
-    features: grantedFeatures(raceItem, classItem),
+    features: grantedFeatures(raceItem, classItem, { race, gender }),
+    activeMagic: canUseActiveMagic(race, gender) ? classActiveMagic(classItem) : [],
+  };
+}
+
+/** Permanent canon: Crusader Knight and its vocations (Templar, Holy Judge, Cleric) are Human Male only,
+ * even if a class file ever loses its race_lock / gender_lock. */
+export const CRUSADER_LINE = new Set(["crusader_knight", "templar", "holy_judge", "cleric"]);
+
+export function isCrusaderLine(classItem) {
+  if (!classItem) return false;
+  const ids = [classItem.system?.source_id, classItem.name, itemRules(classItem).vocation_of]
+    .map((x) => String(x || "").trim().toLowerCase().replace(/\s+/g, "_"));
+  return ids.some((id) => CRUSADER_LINE.has(id));
+}
+
+/**
+ * Re-applying identity recomputes every maximum from race + gender + class (never adds on top, so a re-drop is
+ * idempotent and the drop order does not matter). Current damage is kept as a share of the old maximum:
+ * an unwounded zone stays full, a wounded zone keeps value/max, and the same for stamina.
+ */
+export function keepDamageShare(previous, computed) {
+  const zones = {};
+  for (const id of ZONE_IDS) {
+    const next = computed.resources.zones[id] || { value: 0, max: 0 };
+    const max = Number(next.max) || 0;
+    const prev = previous?.zones?.[id];
+    let value = max;
+    if (prev && Number(prev.max) > 0 && Number(prev.value) < Number(prev.max)) {
+      value = Math.max(0, Math.min(max, pyRound(max * Math.max(0, Number(prev.value)) / Number(prev.max))));
+    }
+    zones[id] = { value, max };
+  }
+  const staMax = Number(computed.resources.stamina.max) || 0;
+  const ps = previous?.stamina;
+  let sta = staMax;
+  if (ps && Number(ps.max) > 0 && Number(ps.value) < Number(ps.max)) {
+    sta = Math.max(0, Math.min(staMax, pyRound(staMax * Math.max(0, Number(ps.value)) / Number(ps.max))));
+  }
+  return { zones, hp: sumZones(zones), stamina: { value: sta, max: staMax } };
+}
+
+/**
+ * Pure drop planner used by the sheet hooks and the tests. "items" are the actor's embedded items,
+ * "incoming" the dropped Item data. Returns { ok, reasons, removeIds, addRace, computed, parts }.
+ * - A refused drop (canAssign or the Crusader line canon) changes nothing.
+ * - An accepted race / gender / class replaces the earlier item of the same type.
+ * - A gender item names its race (Human Male -> Human). Dropped without a Race item, the matching Race item
+ *   from "raceDocs" (the races pack) is added, so "Human Male" alone gives the Human race values.
+ * - A gender item of another race replaces the Race item the same way.
+ */
+export const FLAG_SCOPE = "breath-and-the-veil";
+export const CLASS_SKILL_SOURCE = "class";
+export const ACTIVE_MAGIC_SOURCE = "class_active_magic";
+
+export function isPendingClass(item) {
+  return Boolean(item?.flags?.[FLAG_SCOPE]?.pending);
+}
+
+/**
+ * Pure skill sync planner for class changes.
+ * - Class-granted skills (flagged flags["breath-and-the-veil"].source === "class") not in the new class are removed.
+ * - Manually added skills (without that flag) are always preserved.
+ */
+export function planSkillSync(existingSkills = [], wanted = []) {
+  const idOf = (i) => i?.id ?? i?._id;
+  const keyOf = (i) => i.system?.source_id || i.name;
+  const isClassGranted = (i) => i?.flags?.[FLAG_SCOPE]?.source === CLASS_SKILL_SOURCE;
+  const have = new Map(existingSkills.map((i) => [keyOf(i), i]));
+  const wantedIds = new Set(wanted.map((s) => s.source_id));
+  const removeIds = [];
+  const updates = [];
+  const create = [];
+  for (const item of existingSkills) {
+    if (isClassGranted(item) && !wantedIds.has(keyOf(item))) {
+      const id = idOf(item);
+      if (id) removeIds.push(id);
+    }
+  }
+  for (const s of wanted) {
+    const existing = have.get(s.source_id);
+    if (existing) {
+      const curRank = Number(existing.system?.rank ?? 0);
+      if (isClassGranted(existing)) {
+        if (curRank !== s.rank) updates.push({ _id: idOf(existing), "system.rank": s.rank });
+      } else if (s.rank > curRank) {
+        // Keep manual skill as manual; only raise rank if the class starts higher.
+        updates.push({ _id: idOf(existing), "system.rank": s.rank });
+      }
+    } else {
+      create.push({
+        name: s.source_id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+        type: "skill",
+        img: "icons/svg/book.svg",
+        flags: { [FLAG_SCOPE]: { source: CLASS_SKILL_SOURCE } },
+        system: { source_id: s.source_id, source_file: "rules/skills.json", rank: s.rank, rules: {} },
+      });
+    }
+  }
+  return { removeIds, updates, create };
+}
+
+function validateClassForIdentity({ race, gender, classItem, raceItem, genderItem }) {
+  const check = canAssign({ race, gender, classItem, raceItem, genderItem, requireIdentityItems: true });
+  const reasons = [...check.reasons];
+  if (classItem && isCrusaderLine(classItem) && race && gender
+      && !(eq(race, "Human") && eq(gender, "Male"))) {
+    const msg = (classItem.name || "Crusader Knight") + " is for Human Male only.";
+    if (!reasons.includes(msg)) reasons.push(msg);
+  }
+  return reasons;
+}
+
+export function planIdentityDrop({ items = [], incoming, raceDocs = [] } = {}) {
+  const of = (type) => items.find((i) => i.type === type);
+  const parts = { raceItem: of("race"), genderItem: of("gender"), classItem: of("class") };
+  const hadPendingClass = isPendingClass(parts.classItem);
+  const removeIds = [];
+  const addRace = [];
+  const type = incoming?.type;
+  const idOf = (i) => i?.id ?? i?._id;
+  const talents = items.filter((i) => i.type === "talent").map((i) => i.system?.source_id || i.name);
+
+  if (type === "race") {
+    if (parts.raceItem) removeIds.push(idOf(parts.raceItem));
+    parts.raceItem = incoming;
+  } else if (type === "gender") {
+    if (parts.genderItem) removeIds.push(idOf(parts.genderItem));
+    parts.genderItem = incoming;
+    const want = incoming.system?.race;
+    const have = parts.raceItem?.system?.source_id || parts.raceItem?.name;
+    if (want && (!parts.raceItem || !eq(have, want))) {
+      const doc = raceDocs.find((d) => eq(d.system?.source_id || d.name, want));
+      if (parts.raceItem) removeIds.push(idOf(parts.raceItem));
+      if (doc) {
+        parts.raceItem = doc;
+        addRace.push(doc);
+      } else {
+        parts.raceItem = { name: want, type: "race", system: { source_id: want, rules: {} } };
+      }
+    }
+  } else if (type === "class") {
+    if (parts.classItem) removeIds.push(idOf(parts.classItem));
+    parts.classItem = incoming;
+  }
+
+  const race = parts.raceItem?.system?.source_id || parts.raceItem?.name || parts.genderItem?.system?.race || "";
+  const gender = parts.genderItem?.system?.gender || "";
+  const hasFullIdentity = Boolean(parts.raceItem && parts.genderItem && race && gender);
+
+  // Strip any class-granted active-magic items whenever identity is ineligible for active magic.
+  if (!canUseActiveMagic(race, gender)) {
+    for (const it of items) {
+      if (it?.flags?.[FLAG_SCOPE]?.source === ACTIVE_MAGIC_SOURCE) removeIds.push(idOf(it));
+    }
+  }
+
+  // Decision 1: A class dropped before race and gender is held (pending) and applied once both are present.
+  if (parts.classItem && !hasFullIdentity) {
+    // Still validate race/gender compatibility if both race and gender strings exist without items.
+    const baseCheck = canAssign({ race, gender, classItem: null, raceItem: parts.raceItem, genderItem: parts.genderItem });
+    const computed = computeCharacter({ raceItem: parts.raceItem, genderItem: parts.genderItem, classItem: null, talents });
+    const ok = baseCheck.ok;
+    return {
+      ok,
+      pending: ok,
+      resolvedPending: false,
+      rejectedPending: null,
+      reasons: baseCheck.reasons,
+      removeIds: ok ? removeIds.filter(Boolean) : [],
+      addRace: ok ? addRace : [],
+      computed,
+      parts,
+    };
+  }
+
+  // Full identity is present; if a previously pending class was waiting, resolve or reject it now.
+  if (parts.classItem && hadPendingClass && type !== "class") {
+    const baseCheck = canAssign({ race, gender, classItem: null, raceItem: parts.raceItem, genderItem: parts.genderItem });
+    if (!baseCheck.ok) {
+      const computed = computeCharacter({ raceItem: parts.raceItem, genderItem: parts.genderItem, classItem: null, talents });
+      return {
+        ok: false, pending: false, resolvedPending: false, rejectedPending: null,
+        reasons: baseCheck.reasons, removeIds: [], addRace: [], computed, parts,
+      };
+    }
+    const classReasons = validateClassForIdentity({ race, gender, classItem: parts.classItem, raceItem: parts.raceItem, genderItem: parts.genderItem });
+    if (classReasons.length) {
+      const rejectedItem = parts.classItem;
+      removeIds.push(idOf(rejectedItem));
+      parts.classItem = null;
+      const computed = computeCharacter({ ...parts, talents });
+      return {
+        ok: true,
+        pending: false,
+        resolvedPending: false,
+        rejectedPending: { item: rejectedItem, reasons: classReasons },
+        reasons: [],
+        removeIds: removeIds.filter(Boolean),
+        addRace,
+        computed,
+        parts,
+      };
+    }
+    const computed = computeCharacter({ ...parts, talents });
+    return {
+      ok: true,
+      pending: false,
+      resolvedPending: true,
+      rejectedPending: null,
+      reasons: [],
+      removeIds: removeIds.filter(Boolean),
+      addRace,
+      computed,
+      parts,
+    };
+  }
+
+  // Normal path: validate race/gender + active class (if any).
+  const reasons = parts.classItem
+    ? validateClassForIdentity({ race, gender, classItem: parts.classItem, raceItem: parts.raceItem, genderItem: parts.genderItem })
+    : canAssign({ race, gender, classItem: null, raceItem: parts.raceItem, genderItem: parts.genderItem }).reasons;
+
+  const computed = computeCharacter({ ...parts, talents });
+  const ok = reasons.length === 0;
+  return {
+    ok,
+    pending: false,
+    resolvedPending: false,
+    rejectedPending: null,
+    reasons,
+    removeIds: ok ? removeIds.filter(Boolean) : [],
+    addRace: ok ? addRace : [],
+    computed,
+    parts,
   };
 }
 

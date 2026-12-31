@@ -4,7 +4,8 @@ const { ActorSheetV2, ItemSheetV2 } = foundry.applications.sheets;
 import { ATTRIBUTES } from "./data.mjs";
 import {
   classPageView, grantedFeatures, portraitPath, classIconPath, startingSkills,
-  carryCapacity, sumCarriedWeight, computeCharacter, canAssign,
+  carryCapacity, sumCarriedWeight, computeCharacter, canAssign, planIdentityDrop, keepDamageShare,
+  planSkillSync, isPendingClass, FLAG_SCOPE,
   ZONE_LAYOUT, zonesAtZero, COLLAPSE_ZONES_AT_ZERO, VITAL_ZONES, sumZones,
 } from "./character.mjs";
 import { sheetRoll, rollSkillTest } from "./roll.mjs";
@@ -33,72 +34,64 @@ function talentIds(actor) {
   return actor.items.filter((i) => i.type === "talent").map((i) => i.system?.source_id || i.name);
 }
 
+function isGenericPortrait(src) {
+  if (!src) return true;
+  if (src.includes("icons/svg/mystery-man")) return true;
+  return src.includes(`${SYS}/assets/portraits/`) && !src.includes(`${SYS}/assets/portraits/art/`);
+}
+
 export async function applyIdentity(actor) {
   const parts = identityItems(actor);
-  const computed = computeCharacter({ ...parts, talents: talentIds(actor) });
+  const activeClass = parts.classItem && !isPendingClass(parts.classItem) ? parts.classItem : null;
+  const computed = computeCharacter({
+    raceItem: parts.raceItem,
+    genderItem: parts.genderItem,
+    classItem: activeClass,
+    talents: talentIds(actor),
+  });
   const race = parts.genderItem?.system?.race || computed.details.race;
   const gender = computed.details.gender;
   const art = portraitPath(race, gender);
   const img = typeof art === "string" ? art : await resolveArt(art.preferred, art.fallback);
   const currentImg = actor.img || "";
-  const isOurs = !currentImg || currentImg.includes(`${SYS}/assets/portraits/`) || currentImg.includes("icons/svg/mystery-man");
+  // Maxima are recomputed from race + gender + class; wounds keep their share of the old maximum.
+  const kept = keepDamageShare(actor.system?.resources, computed);
   const patch = {
     "system.details.race": computed.details.race,
     "system.details.gender": computed.details.gender,
     "system.details.class_name": computed.details.class_name,
     "system.details.mass": computed.details.mass,
     "system.attributes": computed.attributes,
-    "system.resources.hp": computed.resources.hp,
-    "system.resources.stamina": computed.resources.stamina,
-    "system.resources.zones": computed.resources.zones,
+    "system.resources.hp": kept.hp,
+    "system.resources.stamina": kept.stamina,
+    "system.resources.zones": kept.zones,
     "system.inventory.carry_capacity": computed.inventory.carry_capacity,
+    // Active magic is strictly Female Human / Female Elf only; always cleared when ineligible.
+    [`flags.${FLAG_SCOPE}.activeMagic`]: computed.activeMagic,
   };
-  if (isOurs) patch.img = img;
+  if (isGenericPortrait(currentImg)) {
+    patch.img = img;
+    const tokenSrc = actor.prototypeToken?.texture?.src || "";
+    if (isGenericPortrait(tokenSrc)) {
+      patch["prototypeToken.texture.src"] = img;
+    }
+  }
   await actor.update(patch);
   await syncSkills(actor, computed.skills);
   return computed;
 }
 
 async function syncSkills(actor, wanted) {
-  const have = new Map(actor.items.filter((i) => i.type === "skill").map((i) => [i.system?.source_id || i.name, i]));
-  const updates = [];
-  const create = [];
-  for (const s of wanted) {
-    const existing = have.get(s.source_id);
-    if (existing) {
-      if (existing.system.rank !== s.rank) updates.push({ _id: existing.id, "system.rank": s.rank });
-    } else {
-      create.push({
-        name: s.source_id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-        type: "skill",
-        img: "icons/svg/book.svg",
-        system: { source_id: s.source_id, source_file: "rules/skills.json", rank: s.rank, rules: {} },
-      });
-    }
-  }
-  if (updates.length) await actor.updateEmbeddedDocuments("Item", updates);
+  const existing = actor.items.filter((i) => i.type === "skill");
+  const { removeIds, updates, create } = planSkillSync(existing, wanted);
+  if (removeIds.length) await actor.deleteEmbeddedDocuments("Item", removeIds, { breathApply: true });
+  if (updates.length) await actor.updateEmbeddedDocuments("Item", updates, { breathApply: true });
   if (create.length) await actor.createEmbeddedDocuments("Item", create, { breathApply: true });
 }
 
-export function previewAssignment(actor, incoming) {
-  const parts = identityItems(actor);
-  if (incoming?.type === "race") parts.raceItem = incoming;
-  if (incoming?.type === "gender") {
-    parts.genderItem = incoming;
-    // Gender items are race-specific: a Human Male drop implies Human.
-    if (incoming.system?.race && parts.raceItem && parts.raceItem.system?.source_id
-        && incoming.system.race !== parts.raceItem.system.source_id
-        && incoming.system.race !== parts.raceItem.name) {
-      parts.raceItem = { name: incoming.system.race, type: "race", system: { source_id: incoming.system.race, rules: {} } };
-    }
-  }
-  if (incoming?.type === "class") parts.classItem = incoming;
-  const race = parts.raceItem?.system?.source_id || parts.raceItem?.name || parts.genderItem?.system?.race || "";
-  const gender = parts.genderItem?.system?.gender || "";
-  return canAssign({
-    race, gender, classItem: parts.classItem, raceItem: parts.raceItem, genderItem: parts.genderItem,
-    requireIdentityItems: incoming?.type === "class",
-  });
+export function previewAssignment(actor, incoming, raceDocs = []) {
+  const plan = planIdentityDrop({ items: [...actor.items], incoming, raceDocs });
+  return { ok: plan.ok, reasons: plan.reasons, plan };
 }
 
 export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {

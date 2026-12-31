@@ -396,6 +396,14 @@ def carry_capacity(strength, gender, race):
     return (20 + strength * 1.5) * (1.15 if gender == "Male" else 1.0) * {"Dwarf": 1.5, "Ogre": 3.0}.get(race, 1.0)
 
 
+def _actor_portrait(slug, race, gender):
+    slug_norm = re.sub(r"[^a-z0-9]+", "-", slug.lower()).strip("-")
+    return (
+        shipped_img("portraits", "art", f"{slug_norm}.webp")
+        or shipped_img("portraits", f"{race.lower()}-{gender.lower()}.webp", fallback="portraits/_fallback.webp")
+    )
+
+
 def actor(filename, packs):
     import creation
     import character_loader
@@ -429,7 +437,7 @@ def actor(filename, packs):
         d["system"]["rules"]["value"] = int(st["value"])
         items.append(d)
 
-    portrait = shipped_img("portraits", f"{race.lower()}-{gender.lower()}.webp", fallback="portraits/_fallback.webp")
+    portrait = _actor_portrait(key, race, gender)
     system = {
         "attributes": attrs,
         "resources": {"hp": {"value": hp, "max": hp}, "stamina": {"value": sta, "max": sta}, "zones": zones},
@@ -513,7 +521,7 @@ def npc_actor(filename, packs):
     hp = sum(z["max"] for z in zones.values())
     sta = int(magic_costs.stamina_max(rdata, None))
     kit = _kit(aid, src, packs)
-    portrait = shipped_img("portraits", f"{race.lower()}-{gender.lower()}.webp", fallback="portraits/_fallback.webp")
+    portrait = _actor_portrait(key, race, gender)
     system = {
         "attributes": attrs,
         "resources": {"hp": {"value": hp, "max": hp}, "stamina": {"value": sta, "max": sta}, "zones": zones},
