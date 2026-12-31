@@ -17,6 +17,7 @@ import { isShield, locationOf } from "./inventory.mjs";
 import { ZONE_IDS, zonesAtZero } from "./character.mjs";
 import { armorZoneState, wornWeaponSystem, shieldBroken, wearReport, applyWearToItem } from "./durability-rules.mjs";
 import { armorCovers } from "./combat-rules.mjs";
+import { tokenCenter, isInFrontArc } from "./facing-rules.mjs";
 
 const ID = "breath-and-the-veil";
 const L = (key, data) => (data ? game.i18n.format(`BREATH.Fight.${key}`, data) : game.i18n.localize(`BREATH.Fight.${key}`));
@@ -171,6 +172,40 @@ export async function applyWear(actor, entries) {
   }
 }
 
+
+// --- front-arc defence -------------------------------------------------------------------------------------------
+/** The scene token of an actor: its own token (unlinked), the targeted/explicit token, its combatant token, or its
+ *  only token on the viewed scene. Anything ambiguous or missing returns null (the arc rule then does nothing). */
+function sceneTokenOf(actor, hint = null) {
+  const hinted = hint?.document ?? hint;
+  if (hinted && Number.isFinite(Number(hinted.x)) && Number.isFinite(Number(hinted.y)) && hinted.rotation !== undefined) {
+    return hinted;
+  }
+  if (!actor) return null;
+  if (actor.isToken && actor.token) return actor.token;
+  const combat = game.combat;
+  const c = combat ? combatantOf(combat, actor) : null;
+  if (c?.token) return c.token;
+  const tokens = canvas?.scene?.tokens;
+  if (!tokens) return null;
+  const mine = [...tokens].filter((t) => t.actorId === actor.id);
+  return mine.length === 1 ? mine[0] : null;
+}
+
+/** true / false when both tokens are known, otherwise null (fall back to the current defence). */
+export function attackerInFrontOf(attacker, defender, { attackerToken = null, defenderToken = null } = {}) {
+  try {
+    const a = sceneTokenOf(attacker, attackerToken);
+    const d = sceneTokenOf(defender, defenderToken);
+    if (!a || !d) return null;
+    if (a.parent && d.parent && a.parent !== d.parent) return null;
+    const grid = canvas?.grid?.size || a.parent?.grid?.size || 100;
+    return isInFrontArc(tokenCenter(d, grid), d.rotation, tokenCenter(a, grid));
+  } catch (_) {
+    return null;
+  }
+}
+
 // --- the attack --------------------------------------------------------------------------------------------------
 function targetActor() {
   const t = [...(game.user?.targets || [])][0];
@@ -251,7 +286,7 @@ function chatLabels() {
     hitSide: L("HitSide"), front: L("Front"), back: L("Back"),
     slashing: L("slashing"), piercing: L("piercing"), blunt: L("blunt"), maneuver: L("Maneuver"), pain: L("Pain"),
     armHurt: L("ArmHurt"), legHurt: L("LegHurt"), unbalanced: L("Unbalanced"), counter: L("Counter"),
-    parryCrippled: L("ParryCrippled"), none: L("NoDefense"),
+    parryCrippled: L("ParryCrippled"), none: L("NoDefense"), rearDefense: L("RearDefense"),
     crit: L("Crit"), fumbleOpen: L("FumbleOpen"), fumble: L("Fumble"), fumbledBy: L("FumbledBy"),
     riposteFor: L("RiposteFor"), riposte: L("Riposte"), ripostePen: L("RipostePen"),
     wear: L("Wear"), wearMark: L("WearMark"), wearBroken: L("WearBroken"), wearDestroyed: L("WearDestroyed"),
@@ -308,7 +343,8 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
     { attack: rA.total, defense: rD.total, disarm: rX.total },
     { aimedZone: form.zone || null, damageType: form.dtype || null, modifier: form.modifier,
       hitSide: form.hitSide || "front", riposte: !!riposte,
-      trigger: lastDefense ? `after_${lastDefense}` : "always" },
+      trigger: lastDefense ? `after_${lastDefense}` : "always",
+      attackerInFront: attackerInFrontOf(actor, foe, { defenderToken: tgt.token }) },
   );
   res.zones = res.hit ? damageToZones(foe.system.resources.zones, res.damage, res.zone || res.aimedZone) : {};
 
