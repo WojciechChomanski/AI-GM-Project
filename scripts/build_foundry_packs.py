@@ -404,6 +404,11 @@ def _actor_portrait(slug, race, gender):
     )
 
 
+def _actor_token(slug, portrait):
+    slug_norm = re.sub(r"[^a-z0-9]+", "-", slug.lower()).strip("-")
+    return shipped_img("tokens", f"{slug_norm}-hex.webp") or portrait
+
+
 def actor(filename, packs):
     import creation
     import character_loader
@@ -451,7 +456,7 @@ def actor(filename, packs):
     }
     doc = {"_id": aid, "_key": f"!actors!{aid}", "name": src["name"], "type": "character", "img": portrait,
            "system": system, "items": items, "effects": [], "flags": {}, "folder": None, "sort": 0,
-           "prototypeToken": {"name": src["name"], "actorLink": True, "disposition": 1, "texture": {"src": portrait}},
+           "prototypeToken": {"name": src["name"], "actorLink": True, "disposition": 1, "texture": {"src": _actor_token(key, portrait)}},
            "ownership": {"default": 0}}
     assert_no_hidden(doc)
     return doc
@@ -535,7 +540,7 @@ def npc_actor(filename, packs):
            "system": system, "items": kit["items"], "effects": [], "flags": {}, "folder": None, "sort": 0,
            # unlinked: every token dragged onto the scene is its own bandit with its own wounds
            "prototypeToken": {"name": src["name"], "actorLink": False, "disposition": -1,
-                              "texture": {"src": portrait}},
+                              "texture": {"src": _actor_token(key, portrait)}},
            "ownership": {"default": 0}}
     assert_no_hidden(doc)
     return doc
