@@ -241,6 +241,7 @@
       "RiposteTitle": "Riposte with {weapon}",
       "RiposteFlavor": "Riposte: {weapon}",
       "NoDefense": "Defence: none (collapsed)",
+      "RearDefense": "Attacked from behind: no parry or block",
       "Pain": "Pain",
       "ArmCrippled": "Crippled arm: no two-handed grip, parry −20%",
       "LegCrippled": "Crippled leg: −50% mobility, no charge (GM)",

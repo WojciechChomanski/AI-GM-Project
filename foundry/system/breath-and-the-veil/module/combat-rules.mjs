@@ -1,3 +1,4 @@
+import { defenseForArc } from "./facing-rules.mjs";
 // Breath and the Veil - melee attack and defence, pure rules (no Foundry globals; Node tests import this file).
 //
 // A faithful, smaller copy of ONE attack in scripts/combat_engine.py CombatEngine.attack_roll, with the helpers from
@@ -466,7 +467,7 @@ export function riposteSide({ attackFumble = false, defenseFumble = false, ripos
  * rolls: { attack, defense, disarm } (1..100); options: { aimedZone, damageType, modifier, trigger, riposte, crits }
  */
 export function resolveAttack(attacker, defender, rolls, { aimedZone = null, damageType = null, modifier = 0,
-  trigger = "always", hitSide = "front", riposte = false, crits = true } = {}) {
+  trigger = "always", hitSide = "front", riposte = false, crits = true, attackerInFront = null } = {}) {
   const w = attacker.weapon || {};
   const ag = attacker.guard || guardInfo(w, "neutral");
   const dg = defender.guard || guardInfo({}, "neutral");
@@ -498,8 +499,12 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
   const atk = asInt(rolls.attack) + asInt(attacker.weaponSkill) + Math.floor(asInt(attacker.dexterity) / 10)
     + ag.attack + asInt(fx.attack_bonus) + mod - aimPen - armPen - aPain;
 
-  const defense = defenseUsed(defender.defense, { shieldEquipped: !!defender.shieldEquipped && !defender.shieldBroken,
+  const chosenDefense = defenseUsed(defender.defense, { shieldEquipped: !!defender.shieldEquipped && !defender.shieldBroken,
     hasWeapon: defender.hasWeapon !== false && !defender.disarmed });
+  // front-arc rule: from the rear 180 degrees Parry and Block are unavailable, so the blow is dodged instead.
+  // attackerInFront: true = front, false = rear, null/undefined = tokens unknown (current behaviour).
+  const defense = defenseForArc(chosenDefense, attackerInFront);
+  const rearDefense = defense !== chosenDefense;
   const counter = Math.min(COMBAT_RULES.counter_defense_cap, consumeCond(dConds, "counter_defense"));
   const unbalanced = consumeCond(dConds, "unbalanced");
   const legPen = condTotal(dConds, "limb_disabled", LEG_ZONES);
@@ -530,7 +535,7 @@ export function resolveAttack(attacker, defender, rolls, { aimedZone = null, dam
     attackerStamina, defenderStamina, damageType: null, rawDamage: 0, armor: 0, damage: 0, zones: {}, zone: null,
     maneuver: maneuver ? maneuver.name : null, maneuverNote, attackerPain: aPain, defenderPain: dPain,
     armPenalty: armPen, legPenalty: legPen, unbalanced, counterDefense: counter, shieldStripped: !!stripped,
-    parryCrippled, disarmRoll: null, defenderDisarmed: false, effects: [],
+    parryCrippled, rearDefense, chosenDefense, disarmRoll: null, defenderDisarmed: false, effects: [],
     attackerConditions: aConds, defenderConditions: dConds,
     crit: false, critTier: null, critMultiplier: 1, baseRawDamage: 0,
     attackFumble, defenseFumble, riposteFor: riposteSide({ attackFumble, defenseFumble, riposte }),
@@ -633,6 +638,7 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
     lines.push(`<p class="line maneuver muted">${e(L.note[r.maneuverNote])}</p>`);
   }
   lines.push(`<p class="line">${e(L.attack)}: ${r.attackRoll} \u2192 <b>${r.attackTotal}</b>${minus(L.pain || "pain", r.attackerPain)}${minus(L.armHurt || "arm", r.armPenalty)}</p>`);
+  if (r.rearDefense && !r.defenderCollapsed) lines.push(`<p class="line rear">${e(L.rearDefense || "Attacked from behind: no parry or block")}</p>`);
   if (r.defense === "none" || r.defenderCollapsed) lines.push(`<p class="line">${e(L.none || "Defence: none (collapsed)")}</p>`);
   else lines.push(`<p class="line">${e(L[r.defense])} (${e(defenderGuard)}): ${r.defenseRoll} \u2192 <b>${r.defenseTotal}</b>${r.defense === "block" && r.blockMultiplier !== 1 ? ` (\u00d7${r.blockMultiplier})` : ""}${minus(L.pain || "pain", r.defenderPain)}${minus(L.unbalanced || "unbalanced", r.unbalanced)}${minus(L.legHurt || "leg", r.legPenalty)}${minus(L.ripostePen || "riposte", r.ripostePenalty)}${r.counterDefense ? ` &middot; ${e(L.counter || "counter")} +${r.counterDefense}` : ""}${r.parryCrippled ? ` &middot; ${e(L.parryCrippled || "crippled arm")} \u00d70.8` : ""}${r.shieldStripped ? ` &middot; ${e(L.fx?.shield_stripped || "shield hooked aside")}` : ""}</p>`);
   if (r.hit) {

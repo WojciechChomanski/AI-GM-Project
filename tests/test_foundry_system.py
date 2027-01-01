@@ -147,8 +147,8 @@ def test_no_gm_only_stat_keys_in_packs(tmp_path):
 
 def test_version_and_pack_banners_exist():
     m = manifest()
-    assert m["version"] == "0.5.4"
-    assert m["download"].endswith("/releases/download/v0.5.4/breath-and-the-veil.zip")
+    assert m["version"] == "0.5.5"
+    assert m["download"].endswith("/releases/download/v0.5.5/breath-and-the-veil.zip")
     banners = os.path.join(SYS, "assets", "banners")
     for pack in m["packs"]:
         assert pack["banner"] == f"assets/banners/{pack['name']}.webp"

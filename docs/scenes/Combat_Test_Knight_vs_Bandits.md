@@ -73,6 +73,7 @@ Open the actor's sheet (double-click the token) and scroll to **Combat**.
 2. **When attacked.** Set **Parry**, **Block** or **Dodge**. This is how the actor meets every blow until you change it.
    - Block needs a shield in hand. Without one it falls back to Parry.
    - Parry needs a weapon. Without one it falls back to Block or Dodge.
+   - **Front arc (v0.5.5):** Parry and Block only work when the attacker is in the defender's front 180°, judged from the defender token's rotation (0 = facing down, clockwise) and the two token centres. From the rear 180° a chosen Parry or Block becomes Dodge, and the chat card says "Attacked from behind: no parry or block". Exactly 90° to the side counts as front. If either token cannot be found, the defence is unchanged. Players turn their own token with Shift + mouse wheel or Shift + arrow keys.
 3. **Attack (one action).** Target the enemy token: hover over it and press **T**, or use the target button on the token HUD.
    - Then click **Attack** next to the weapon in hand.
    - Pick a **Maneuver** (optional), **Aim at** (optional), **Damage type** (optional) and a modifier, then roll.
