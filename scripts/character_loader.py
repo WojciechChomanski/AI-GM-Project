@@ -148,6 +148,8 @@ class CharacterLoader:
             mobility_bonus=armor_stats.get("mobility_bonus", 0)
         )
         armor.size_class = armor_stats.get("size_class", "medium")
+        # Old armour weights, kept so apply_armor_penalties stays unchanged after the kg correction.
+        armor.penalty_weight = armor_stats.get("penalty_weight", armor.weight)
         return armor
 
     def load_character(self, character_name):

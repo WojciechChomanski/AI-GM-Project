@@ -572,7 +572,8 @@ test("combat.mjs: a landed hit wears the attacker weapon and the defender armour
   const zs = pad.system.zone_durability;
   assert.ok(zs && zs.chest.value < 40, JSON.stringify(zs));
   assert.equal(pad.system.durability.value, Math.round(zs.chest.value));
-  assert.match(m.sent[0].content, /BREATH\.Fight\.Wear/);
+  assert.match(m.sent[0].content, /Weapon worn|Armour scarred/);
+  assert.doesNotMatch(m.sent[0].content, /class="line wear">[^<]*[0-9]/);
 });
 
 test("combat.mjs: GM apply writes defender wear once; a second click changes nothing", async () => {

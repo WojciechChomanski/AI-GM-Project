@@ -268,9 +268,9 @@ def test_full_and_siege_plate_cover_all_13_zones_equally():
         full, siege = ARMORS["Heavy_Medium"][var], ARMORS["Heavy_Heavy"][var]
         assert all(siege["armor_rating"][t] > full["armor_rating"][t] for t in full["armor_rating"])
         assert siege["max_durability"] >= full["max_durability"] and siege["weight"] > full["weight"]
-    # floats survive (no int() cast): Full Plate weighs 32.2
+    # floats survive (no int() cast): Full Plate weighs 23.0
     fp = piece("Heavy_Medium")
-    assert fp.weight == 32.2 and fp.stamina_penalty == 10
+    assert fp.weight == 23.0 and fp.stamina_penalty == 10
     assert ArmorPiece("Light", ["head"], {"slashing": 1}, 0.4, 16, 0.7).stamina_penalty == 0.4
     assert ArmorPiece("Light", ["head"], {"slashing": 1}, 0.4, 16, 0.7).weight == 0.7
 

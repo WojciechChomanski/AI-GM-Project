@@ -167,7 +167,7 @@ test("shield catalogue occupies the off hand and counts weight", () => {
   const heater = shield("heater");
   assert.ok(isShield(heater));
   const ev = evaluate(35, "M", "Human", [heater]);
-  assert.equal(ev.carried_kg, 3.2);
+  assert.equal(ev.carried_kg, 4.0);
   assert.equal(ev.shield_equipped, true);
   const state = actorInventoryState({
     items: [heater],

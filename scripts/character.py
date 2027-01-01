@@ -234,7 +234,9 @@ class Character:
         if self.race == "Ogre":  # Logistics Beast: 3x weight capacity
             total_weight = total_weight // 3
         for armor in self.armor:
-            weight = getattr(armor, 'weight', 0)
+            weight = getattr(armor, 'penalty_weight', None)
+            if weight is None:
+                weight = getattr(armor, 'weight', 0)
             if weight >= 25:
                 self.mobility_penalty += int(weight / 5)
                 self.stamina_cost_modifier += int(weight / 10)

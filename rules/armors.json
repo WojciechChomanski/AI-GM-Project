@@ -14,7 +14,8 @@
       "mobility_bonus": 12,
       "lore": "Tattered silk and leather wraps; no real protection, but unburdened.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 0
     }
   },
   "Light_Light": {
@@ -30,10 +31,11 @@
       },
       "stamina_penalty": 1,
       "max_durability": 40,
-      "weight": 5,
+      "weight": 2.5,
       "mobility_bonus": 5,
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 5
     },
     "elven": {
       "name": "Veil-Woven Silk",
@@ -47,11 +49,12 @@
       },
       "stamina_penalty": 0,
       "max_durability": 30,
-      "weight": 3,
+      "weight": 1.8,
       "mobility_bonus": 10,
       "lore": "Woven from Veil-touched fibers, light as air, resilient as Kevlar.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 3
     },
     "dwarven": {
       "name": "Forged Leather",
@@ -65,11 +68,12 @@
       },
       "stamina_penalty": 2,
       "max_durability": 50,
-      "weight": 7,
+      "weight": 3.2,
       "mobility_bonus": 0,
       "lore": "Thick leather forged in high-gravity holds, built to last.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 7
     }
   },
   "Light_Medium": {
@@ -87,10 +91,11 @@
       },
       "stamina_penalty": 2,
       "max_durability": 50,
-      "weight": 7,
+      "weight": 3.5,
       "mobility_bonus": 4,
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 7
     },
     "elven": {
       "name": "Veilwood Lamellar",
@@ -106,11 +111,12 @@
       },
       "stamina_penalty": 1,
       "max_durability": 40,
-      "weight": 5,
+      "weight": 2.8,
       "mobility_bonus": 8,
       "lore": "Grown from Veil-touched wood, flexible yet tough.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 5
     },
     "dwarven": {
       "name": "Iron-Bound Leather",
@@ -126,11 +132,12 @@
       },
       "stamina_penalty": 3,
       "max_durability": 60,
-      "weight": 9,
+      "weight": 4.2,
       "mobility_bonus": 0,
       "lore": "Leather reinforced with iron, forged for durability.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 9
     }
   },
   "Light_Heavy": {
@@ -149,10 +156,11 @@
       },
       "stamina_penalty": 3,
       "max_durability": 60,
-      "weight": 10,
+      "weight": 11.0,
       "mobility_bonus": 3,
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 10
     },
     "elven": {
       "name": "Veilfiber Chain",
@@ -169,11 +177,12 @@
       },
       "stamina_penalty": 2,
       "max_durability": 50,
-      "weight": 8,
+      "weight": 9.0,
       "mobility_bonus": 7,
       "lore": "Chains woven from Veil-grown fibers, light yet resilient.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 8
     },
     "dwarven": {
       "name": "Heavy Chainmail",
@@ -190,11 +199,12 @@
       },
       "stamina_penalty": 4,
       "max_durability": 70,
-      "weight": 12,
+      "weight": 13.0,
       "mobility_bonus": 0,
       "lore": "Dense chain forged in deep holds, built to endure.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 12
     }
   },
   "Medium_Light": {
@@ -213,10 +223,11 @@
       },
       "stamina_penalty": 4,
       "max_durability": 70,
-      "weight": 12,
+      "weight": 10.0,
       "mobility_bonus": 2,
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 12
     },
     "elven": {
       "name": "Veilscale Brigandine",
@@ -233,11 +244,12 @@
       },
       "stamina_penalty": 3,
       "max_durability": 60,
-      "weight": 10,
+      "weight": 8.5,
       "mobility_bonus": 6,
       "lore": "Scales grown from Veil magic, balancing protection and agility.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 10
     },
     "dwarven": {
       "name": "Steel Brigandine",
@@ -254,11 +266,12 @@
       },
       "stamina_penalty": 5,
       "max_durability": 80,
-      "weight": 14,
+      "weight": 11.5,
       "mobility_bonus": 0,
       "lore": "Steel plates riveted for maximum durability.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 14
     }
   },
   "Medium_Medium": {
@@ -279,10 +292,11 @@
       },
       "stamina_penalty": 5,
       "max_durability": 80,
-      "weight": 15,
+      "weight": 13.0,
       "mobility_bonus": 1,
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 15
     },
     "elven": {
       "name": "Veilscale Mail",
@@ -301,11 +315,12 @@
       },
       "stamina_penalty": 4,
       "max_durability": 70,
-      "weight": 12,
+      "weight": 10.5,
       "mobility_bonus": 5,
       "lore": "Scales woven with Veil magic, light and flexible.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 12
     },
     "dwarven": {
       "name": "Forged Scale Mail",
@@ -324,11 +339,12 @@
       },
       "stamina_penalty": 6,
       "max_durability": 90,
-      "weight": 18,
+      "weight": 15.0,
       "mobility_bonus": 0,
       "lore": "Heavy scales forged for unyielding protection.",
       "rigid": false,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 18
     }
   },
   "Medium_Heavy": {
@@ -347,10 +363,11 @@
       },
       "stamina_penalty": 9,
       "max_durability": 48,
-      "weight": 12.6,
+      "weight": 8.0,
       "mobility_bonus": -4,
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 12.6
     },
     "dwarven": {
       "name": "Forged Breastplate",
@@ -367,11 +384,12 @@
       },
       "stamina_penalty": 10,
       "max_durability": 52,
-      "weight": 14.9,
+      "weight": 9.2,
       "mobility_bonus": -6,
       "lore": "Massive steel breastplate, built to withstand sieges.",
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 14.9
     }
   },
   "Heavy_Light": {
@@ -392,10 +410,11 @@
       },
       "stamina_penalty": 8,
       "max_durability": 54,
-      "weight": 15.9,
+      "weight": 16.5,
       "mobility_bonus": -2,
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 15.9
     },
     "dwarven": {
       "name": "Forged Half Plate",
@@ -414,11 +433,12 @@
       },
       "stamina_penalty": 9,
       "max_durability": 60,
-      "weight": 19.0,
+      "weight": 18.0,
       "mobility_bonus": -4,
       "lore": "Thick steel plates, forged for dwarven resilience.",
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 19.0
     }
   },
   "Heavy_Medium": {
@@ -446,10 +466,11 @@
       },
       "stamina_penalty": 10,
       "max_durability": 143,
-      "weight": 32.2,
+      "weight": 23.0,
       "mobility_bonus": -6,
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 32.2
     },
     "dwarven": {
       "name": "Forged Full Plate",
@@ -475,11 +496,12 @@
       },
       "stamina_penalty": 11,
       "max_durability": 156,
-      "weight": 36.8,
+      "weight": 25.0,
       "mobility_bonus": -8,
       "lore": "A fortress of steel, forged in high-gravity forges.",
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 36.8
     }
   },
   "Heavy_Heavy": {
@@ -507,10 +529,11 @@
       },
       "stamina_penalty": 12,
       "max_durability": 156,
-      "weight": 40.2,
+      "weight": 33.0,
       "mobility_bonus": -10,
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 40.2
     },
     "dwarven": {
       "name": "Rune-Forged Siege Plate",
@@ -536,11 +559,12 @@
       },
       "stamina_penalty": 13,
       "max_durability": 169,
-      "weight": 46.0,
+      "weight": 35.0,
       "mobility_bonus": -12,
       "lore": "Imbued with female-carved runes, a dwarven masterpiece.",
       "rigid": true,
-      "size_class": "medium"
+      "size_class": "medium",
+      "penalty_weight": 46.0
     }
   },
   "Ogre_Scrap": {
@@ -562,11 +586,12 @@
       },
       "stamina_penalty": 2,
       "max_durability": 50,
-      "weight": 28,
+      "weight": 32.0,
       "mobility_bonus": 0,
       "rigid": false,
       "size_class": "large",
-      "notes": "Patchwork hides, chains, straps and broken plates sized for an ogre. PLACEHOLDER ratings."
+      "notes": "Patchwork hides, chains, straps and broken plates sized for an ogre. PLACEHOLDER ratings.",
+      "penalty_weight": 28
     }
   }
 }

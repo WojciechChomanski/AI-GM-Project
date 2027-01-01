@@ -132,7 +132,8 @@ export class BreathActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     ctx.biography = await foundry.applications.ux.TextEditor.implementation.enrichHTML(actor.system.biography, { relativeTo: actor });
     const parts = identityItems(actor);
     const computed = computeCharacter({ ...parts, talents: talentIds(actor) });
-    ctx.features = computed.features;
+    // Race traits stay on the actor for system use, but only the GM sees them on the sheet.
+    ctx.features = game.user?.isGM ? computed.features : computed.features.filter((f) => f.source !== "race");
     ctx.skills = await Promise.all(actor.items.filter((i) => i.type === "skill").map(async (i) => ({
       id: i.id, name: i.name, rank: i.system?.rank ?? 0,
       roll: actor.isOwner ? await sheetRoll(actor, i) : null,
