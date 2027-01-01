@@ -95,3 +95,33 @@ PORTRAITS_SKIP = {
     "dwarf-warrior-axe-dusk": "Crusader tabard (red cross) on a dwarf: breaks the no-Crusader-heraldry-on-dwarves rule",
     "human-crusader-knight-town-dusk-wide-dup": "byte-identical duplicate of human-crusader-knight-town-dusk-wide",
 }
+
+# Newer forge art (2027-01-02): replaces earlier icons and full pictures for the same items.
+# (kind, item id) -> (chosen source, alternates, confidence, note)
+FORGE_ART = {
+    ('weapons', 'greatsword'): ('greatsword', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'longsword'): ('longsword', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'warhammer'): ('warhammer', ['war-hammer', 'war-hammer-02', 'war-hammer-04', 'maul', 'maul-02'], 'high', 'New forge art'),
+    ('weapons', 'zweihander'): ('zweihander', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'arming_sword'): ('human-arming-sword', ['arming-sword', 'arming-sword-02', 'arming-sword-03'], 'high', 'New forge art'),
+    ('weapons', 'claymore'): ('human-claymore', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'flamberge'): ('human-flamberge', ['flamberge', 'flamberge-on-stand'], 'high', 'New forge art'),
+    ('weapons', 'estoc'): ('estoc', ['sword-on-anvil'], 'high', 'New forge art'),
+    ('weapons', 'lucerno_hammer'): ('lucerne-hammer', ['war-hammer-03'], 'high', 'New forge art'),
+    ('weapons', 'montante'): ('montante', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'spadone'): ('spadone', ['longsword-02'], 'high', 'New forge art'),
+    ('weapons', 'battle_axe'): ('battle-axe', ['axe', 'dwarf-battle-axe', 'dwarf-battle-axe-02', 'dwarf-runic-hand-axe'], 'high', 'New forge art'),
+    ('weapons', 'halberd'): ('halberd', ['halberd-03'], 'high', 'New forge art'),
+    ('weapons', 'mace'): ('mace', ['flanged-mace', 'flanged-mace-02', 'flanged-mace-03', 'flanged-mace-04'], 'high', 'New forge art'),
+    ('weapons', 'poleaxe'): ('poleaxe', ['halberd-02', 'dwarf-poleaxe', 'dwarf-poleaxe-02'], 'high', 'New forge art'),
+    ('armor', 'Heavy_Heavy.dwarven'): ('dwarf-heavy-heavy-plate', ['dwarf-heavy-plate-armor'], 'high', 'New forge art'),
+    ('armor', 'Light_Light.elven'): ('elf-light-light-leather-vest', ['elf-green-tunic', 'elf-leather-vest-green', 'green-jerkin', 'elf-light-leather-vest', 'elf-leather-jerkin', 'elf-leaf-armor-bodice', 'elf-light-vest-green-gold'], 'high', 'New forge art named for Light_Light elven tier; depicts a leather vest'),
+    ('armor', 'Medium_Light.standard'): ('human-medium-brigandine', [], 'high', 'New forge art'),
+    ('shields', 'buckler'): ('buckler', [], 'high', 'New forge art'),
+    ('shields', 'heater'): ('human-heater-shield', ['heater-shield', 'heater-shield-rear'], 'high', 'New forge art'),
+    ('shields', 'kite'): ('human-kite-shield', [], 'high', 'New forge art'),
+    ('shields', 'round_shield'): ('human-round-shield', ['round-shield'], 'high', 'New forge art'),
+}
+for (_kind, _key), _entry in FORGE_ART.items():
+    {"weapons": W, "armor": A, "shields": S}[_kind][_key] = _entry
+    {"weapons": FULL_W, "armor": FULL_A, "shields": FULL_S}[_kind][_key] = _entry[0]

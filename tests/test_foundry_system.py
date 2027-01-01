@@ -295,10 +295,10 @@ def test_gear_pack_includes_shield_catalogue(tmp_path):
         assert d["system"]["rules"]["item_kind"] == "shield"
         assert d["system"]["weight"] > 0
         assert d["system"]["source_file"] == "rules/shields.json"
-    # PR 40 shipped heater and round_shield icons; the other four keep the default.
-    assert by_id["heater"]["img"] == prefix + "heater.webp"
-    assert by_id["round_shield"]["img"] == prefix + "round_shield.webp"
-    for key in ("buckler", "targe", "kite", "pavise"):
+    # The forge art adds buckler and kite icons; the remaining shields keep the default.
+    for key in ("buckler", "heater", "kite", "round_shield"):
+        assert by_id[key]["img"] == prefix + key + ".webp"
+    for key in ("targe", "pavise"):
         assert by_id[key]["img"] == "icons/svg/shield.svg"
 
 
