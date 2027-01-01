@@ -413,7 +413,7 @@ test("every img and token texture in the built packs resolves to a real shipped 
   assert.deepEqual(bad, []);
 });
 
-test("Ser Caldran Vael and the three bandits have their own unique portraits wired as img and prototypeToken", () => {
+test("Ser Caldran Vael and the three bandits have their own unique portraits as img and hex tokens as prototypeToken", () => {
   const actors = loadPack("actors");
   const expected = {
     "Ser Caldran Vael": "systems/breath-and-the-veil/assets/portraits/art/ser-caldran-vael.webp",
@@ -425,7 +425,8 @@ test("Ser Caldran Vael and the three bandits have their own unique portraits wir
     const doc = actors.find((a) => a.name === name);
     assert.ok(doc, "actor present: " + name);
     assert.equal(doc.img, img, name + " img");
-    assert.equal(doc.prototypeToken?.texture?.src, img, name + " token");
+    const slug = img.split("/").pop().replace(/\.webp$/, "");
+    assert.equal(doc.prototypeToken?.texture?.src, "systems/breath-and-the-veil/assets/tokens/" + slug + "-hex.webp", name + " token");
   }
 });
 
