@@ -33,6 +33,7 @@ import {
   classifyItemCondition,
 } from "../breath-and-the-veil/module/armory-rules.mjs";
 import { prepareArmoryViewModel } from "../breath-and-the-veil/module/armory.mjs";
+import { evaluate as evaluateInventory } from "../breath-and-the-veil/module/inventory.mjs";
 
 function makeZones(overrides = {}) {
   const z = {};
@@ -494,4 +495,117 @@ test("v2 layered stacking: all 5 body types resolve, exact draw order, direction
   assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoIcon.replace("systems/breath-and-the-veil/", ""))), true);
   assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoItem.front.replace("systems/breath-and-the-veil/", ""))), true);
   assert.equal(fs.existsSync(path.join(sysRoot, heavyTorsoItem.back.replace("systems/breath-and-the-veil/", ""))), true);
+});
+
+// ==================== WEIGHT CONSISTENCY WITH CANONICAL RULES ====================
+
+const weightRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const readWeightJson = (rel) => JSON.parse(fs.readFileSync(path.join(weightRoot, rel), "utf8"));
+const roundKg = (n) => Math.round(n * 100) / 100;
+
+test("Armory armour preview weights and fixed penalties match rules/armors.json", async () => {
+  const { COMPLETE_SUIT_CATALOG } = await import("../breath-and-the-veil/module/armory-rules.mjs");
+  const armors = readWeightJson("rules/armors.json");
+  const actor = makeActor({ items: [] });
+  const snap = buildActorSnapshot(actor);
+  const vm = prepareArmoryViewModel({ actor, state: { preview: createPreviewState(snap, { mode: "actor" }) } });
+
+  assert.deepEqual(
+    COMPLETE_SUIT_CATALOG.map((s) => s.id).sort(),
+    ["Unarmored", ...ARMOR_TIERS.filter((t) => t.id !== "Unequipped").map((t) => t.id)]
+      .map((t) => `${t}:standard`).sort(),
+  );
+
+  for (const suit of COMPLETE_SUIT_CATALOG) {
+    const [tier, variant] = suit.id.split(":");
+    const rule = armors[tier][variant];
+    assert.equal(suit.name, rule.name, suit.id);
+    assert.equal(suit.weight, rule.weight, `${suit.id} catalogue weight`);
+    assert.equal(suit.stamina_penalty, rule.stamina_penalty, `${suit.id} stamina penalty`);
+    assert.equal(suit.mobility_bonus, rule.mobility_bonus, `${suit.id} mobility bonus`);
+
+    const state = applyPreviewChange(createPreviewState(snap, { mode: "actor" }), {
+      type: "applyPreset", presetId: suit.id,
+    });
+    const ev = evaluatePreview(snap, state);
+    assert.equal(ev.load.wornMassKg, rule.weight, `${suit.id} preview worn weight`);
+    assert.equal(ev.load.carriedKg, rule.weight, `${suit.id} preview carried weight`);
+    assert.equal(ev.staminaPenaltyTotal, rule.stamina_penalty, suit.id);
+    assert.equal(ev.mobilityBonusTotal, rule.mobility_bonus, suit.id);
+
+    // Carried-load penalties use the actual item weight, as Foundry inventory does.
+    const actual = makeArmorItem({
+      name: rule.name, tier: tier === "Unarmored" ? "Unequipped" : tier,
+      weight: rule.weight, stamina_penalty: rule.stamina_penalty,
+      coverage: rule.coverage ?? suit.coverage, rating: rule.armor_rating,
+    });
+    const expected = evaluateInventory(
+      snap.strength, snap.gender, snap.race, [actual], [], 0, actor.system.combat.grip,
+    );
+    assert.equal(ev.load.loadBand, expected.tier, suit.id);
+    assert.deepEqual(ev.load.penalties, expected.penalties, suit.id);
+    assert.deepEqual(ev.load.actionEconomy, expected.action_economy, suit.id);
+
+    if (tier !== "Unarmored") {
+      const option = vm.presets.find((p) => p.id === suit.id);
+      assert.ok(option, `${suit.id} preset option`);
+      assert.ok(option.label.endsWith(`, ${rule.weight} kg)`), option.label);
+    }
+  }
+});
+
+test("Armory weapon and shield item sources match rules and display those weights", () => {
+  const weapons = readWeightJson("rules/weapons.json");
+  const shields = readWeightJson("rules/shields.json").shields;
+  const csbWeapons = readWeightJson("foundry/csb/weapons_items.json");
+
+  assert.deepEqual(
+    csbWeapons.map((i) => i.system.props.weapon_id).sort(),
+    Object.keys(weapons).sort(),
+  );
+  const items = csbWeapons.map((i) => {
+    const p = i.system.props;
+    assert.equal(p.weight, weapons[p.weapon_id].weight, `${p.weapon_id} compendium weight`);
+    return {
+      id: p.weapon_id, name: weapons[p.weapon_id].name, type: "weapon",
+      system: { source_id: p.weapon_id, weight: p.weight, location: "body", equipped: true },
+    };
+  });
+
+  const packDir = path.join(weightRoot, "foundry", "system", "build", "packs-src");
+  const readPack = (pack) => fs.readdirSync(path.join(packDir, pack))
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(fs.readFileSync(path.join(packDir, pack, f), "utf8")));
+
+  const packedWeapons = readPack("weapons").filter((d) => d.type === "weapon");
+  assert.equal(packedWeapons.length, Object.keys(weapons).length);
+  for (const d of packedWeapons) {
+    assert.equal(d.system.weight, weapons[d.system.source_id]?.weight, d.name);
+  }
+
+  const packedShields = readPack("gear").filter((d) => d.system?.source_file === "rules/shields.json");
+  assert.deepEqual(packedShields.map((d) => d.system.source_id).sort(), Object.keys(shields).sort());
+  for (const d of packedShields) {
+    const rule = shields[d.system.source_id];
+    assert.equal(d.system.weight, rule.weight, d.name);
+    items.push({
+      id: d.system.source_id, name: d.name, type: d.type,
+      system: { ...d.system, location: "body", equipped: true },
+    });
+  }
+
+  const packedArmor = readPack("armor").filter((d) => d.type === "armor");
+  const armors = readWeightJson("rules/armors.json");
+  for (const d of packedArmor) {
+    assert.equal(d.system.weight, armors[d.system.tier][d.system.variant].weight, d.name);
+  }
+
+  for (const item of items) {
+    const actor = makeActor({ items: [item] });
+    const snap = buildActorSnapshot(actor);
+    const state = createPreviewState(snap, { mode: "actor" });
+    const ev = evaluatePreview(snap, state);
+    assert.equal(snap.items[0].weight, item.system.weight, item.id);
+    assert.equal(ev.load.carriedKg, roundKg(item.system.weight), item.id);
+  }
 });
