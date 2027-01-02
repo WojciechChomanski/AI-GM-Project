@@ -293,3 +293,29 @@ test("durability summary for sheets", () => {
   assert.equal(durabilitySummary(weapon("ls", "longsword")).value, 65);
   assert.equal(durabilitySummary(shield("hs", "heater")).kind, "shield");
 });
+
+test("public chat card has no durability numbers and keeps an aimed hit-location phrase", () => {
+  const wear = {
+    attacker: [{ kind: "weapon", name: "Longsword", zone: null, loss: 0.5, before: 65, after: 64.5, max: 65, marks: 0 }],
+    defender: [
+      { kind: "armor", name: "Full Plate", zone: "left_upper_leg", loss: 0.43, before: 28.17, after: 27.75, max: 28.6, marks: 0 },
+      { kind: "shield", name: "Heater Shield", zone: null, loss: 1, before: 20, after: 19, max: 20, marks: 1 },
+    ],
+  };
+  const html = combatChatHtml({
+    hit: true, defense: "block", attackRoll: 80, defenseRoll: 20, attackTotal: 90, defenseTotal: 40,
+    damage: 4, rawDamage: 8, armor: 4, damageType: "slashing", aimedZone: "left_upper_leg", aimedPenalty: 30,
+    zones: { left_upper_leg: 4 }, wear,
+  }, { attacker: "Ser", defender: "Bandit", weapon: "Longsword", attackerGuard: "g", defenderGuard: "g",
+    zoneLabels: { left_upper_leg: "L Thigh" } },
+  { attack: "Attack", block: "Block", hit: "Hit", damage: "damage", armor: "armour", aimed: "Aim", slashing: "slashing" });
+  assert.match(html, /The blow bites into the left thigh\./);
+  assert.match(html, /Weapon worn/);
+  assert.match(html, /Armour scarred/);
+  assert.match(html, /Shield cracked/);
+  assert.doesNotMatch(html, /Wear:/);
+  assert.doesNotMatch(html, /64\.5|28\.17|27\.75|−0\.5|−0\.43/);
+  const detail = wearChatHtml(wear);
+  assert.match(detail, /Wear: Longsword/);
+  assert.match(detail, /64\.5/);
+});

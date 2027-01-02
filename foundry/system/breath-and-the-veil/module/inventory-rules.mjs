@@ -244,17 +244,12 @@ export default {
   },
   "missing_weights": {
     "placeholder": true,
-    "notes": "These weapons have no weight in rules/weapons.json. Inventory treats a missing weight as 0 and flags the item, rather than inventing a number in the rules file.",
-    "weapons": [
-      "warhammer",
-      "longsword",
-      "shortsword"
-    ]
+    "notes": "No weapon in rules/weapons.json is missing a weight. Inventory still treats a missing weight as 0 and flags the item.",
+    "weapons": []
   },
   "gaps": [
     "No official backpack or container list (placeholder packs above).",
     "No item volumes, so volume checks are not enforced.",
-    "warhammer, longsword and shortsword have no weight in rules/weapons.json.",
     "Ogre Brute heavy_lift (500 kg extra, 5 stamina, active ability) is not applied automatically; it is an activated class ability, not a permanent bonus.",
     "Coin weight from rules/system/currency_v0_6d.json (50 coins per kg, pouch relief) is not wired into Foundry yet.",
     "Action restrictions for sprint, acrobatics, climb and unaided rope climb are placeholders.",

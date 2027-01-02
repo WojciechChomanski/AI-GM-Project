@@ -280,6 +280,7 @@ class ArmorSystem:
             character.armor = [a for a in character.armor if not (isinstance(a, str) and a == armor_type)]
 
         # Append the real armor object
+        armor.penalty_weight = armor_data.get("penalty_weight", armor.weight)
         character.armor.append(armor)
 
         # Apply penalties only if the character implements it

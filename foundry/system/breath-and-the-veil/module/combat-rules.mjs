@@ -31,7 +31,7 @@ import { defenseForArc } from "./facing-rules.mjs";
 //   durability (durability v1, module/durability-rules.mjs): each armour layer's rating on a zone is reduced by its
 //             permanent quality steps there and multiplied by that zone's condition band. A fresh suit is unchanged.
 //             A broken weapon (0 durability) deals no weapon damage. A broken shield cannot block.
-import { armorZoneCondition, armorSpreadCondition, armorRatingAfterWear, wearChatHtml } from "./durability-rules.mjs";
+import { armorZoneCondition, armorSpreadCondition, armorRatingAfterWear, wearPublicHtml } from "./durability-rules.mjs";
 
 // rules/stances.json (generic stances, used when a weapon has no guard set)
 export const STANCES = {
@@ -620,6 +620,24 @@ export function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+
+const LOCATION_PHRASE = {
+  head: "the head", throat: "the throat", chest: "the chest", stomach: "the stomach", groin: "the groin",
+  left_upper_arm: "the left upper arm", right_upper_arm: "the right upper arm",
+  left_lower_arm: "the left forearm", right_lower_arm: "the right forearm",
+  left_upper_leg: "the left thigh", right_upper_leg: "the right thigh",
+  left_lower_leg: "the left shin", right_lower_leg: "the right shin",
+};
+
+/** Short immersive hit-location line from the zones actually hit. */
+export function hitLocationPhrase(zones, L = {}) {
+  const names = (zones || []).filter(Boolean).map((z) => L.location?.[z] || LOCATION_PHRASE[z] || String(z).replace(/_/g, " "));
+  if (!names.length) return "";
+  const where = names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+  const tpl = L.bitesInto || "The blow bites into {where}.";
+  return String(tpl).replace("{where}", where);
+}
+
 /** Chat card. Only visible numbers: names, weapon, guards, maneuver, rolls, totals, pain, defence, damage, zones,
  *  effects. No hidden stats. L.fx holds the effect texts with {zone} / {value}; L.note the maneuver notes. */
 export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, defenderGuard, zoneLabels = {} }, L) {
@@ -656,8 +674,12 @@ export function combatChatHtml(r, { attacker, defender, weapon, attackerGuard, d
   } else {
     lines.push(`<p class="outcome miss">${e(L.miss)}</p>`);
   }
+  if (r.hit && r.aimedZone) {
+    const phrase = hitLocationPhrase([r.aimedZone], L);
+    if (phrase) lines.push('<p class="line location">' + e(phrase) + '</p>');
+  }
   if (r.wear) {
-    const wear = wearChatHtml(r.wear, L, { zoneLabel: zl, escape: e });
+    const wear = wearPublicHtml(r.wear, L, { escape: e });
     if (wear) lines.push(wear);
   }
   if (r.attackFumble || r.defenseFumble) {

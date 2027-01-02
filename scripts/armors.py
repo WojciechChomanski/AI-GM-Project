@@ -51,6 +51,7 @@ class Armor:
                         stamina_penalty=variant_data["stamina_penalty"],
                         mobility_bonus=variant_data["mobility_bonus"]
                     )
+                    armor.penalty_weight = variant_data.get("penalty_weight", armor.weight)
                     armors.append(armor)
         except Exception as e:
             print(f"⚠️ Failed to load armors.json: {e}")

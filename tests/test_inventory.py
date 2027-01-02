@@ -253,7 +253,7 @@ def test_rules_file_placeholders_are_labelled():
     r = I.RULES
     assert r["backpacks"]["placeholder"] is True
     assert r["action_restrictions"]["placeholder"] is True
-    assert "warhammer" in r["missing_weights"]["weapons"]
+    assert r["missing_weights"]["weapons"] == []
     # Capacity constants match combat_rules.json
     cr = json.load(open(os.path.join(ROOT, "rules", "combat_rules.json"), encoding="utf-8"))
     assert r["carry_capacity"]["male_multiplier"] == cr["carry_capacity"]["male_multiplier"]
@@ -329,7 +329,7 @@ def test_heater_occupies_off_hand_and_counts_weight():
     shield = _shield("heater")
     ev = I.evaluate(35, "M", "Human", [shield])
     assert ev["shield_equipped"] is True
-    assert ev["carried_kg"] == 3.2
+    assert ev["carried_kg"] == 4.0
     state = I.actor_inventory_state([shield], 35, "M")
     assert state["equipped"]["off_hand"] == "heater"
     assert state["shield_equipped"] is True

@@ -126,12 +126,12 @@ def test_ogres_have_no_bans_medium_is_improvised():
 
 def test_ogre_native_weapons_and_rare_claymore():
     for key, dmg, weight, dura, min_str in [
-        ("ogre_branch", 16, 25, 40, 55),
-        ("ogre_rock_maul", 20, 45, 30, 60),
-        ("ogre_iron_shod_club", 18, 35, 70, 58),
-        ("ogre_mace", 22, 50, 90, 62),
-        ("ogre_anchor_flail", 20, 40, 60, 60),
-        ("ogre_forge_hammer", 24, 60, 90, 65),
+        ("ogre_branch", 16, 8, 40, 55),
+        ("ogre_rock_maul", 20, 12, 30, 60),
+        ("ogre_iron_shod_club", 18, 10, 70, 58),
+        ("ogre_mace", 22, 12, 90, 62),
+        ("ogre_anchor_flail", 20, 11, 60, 60),
+        ("ogre_forge_hammer", 24, 15, 90, 65),
     ]:
         w = G.load_weapon(key)
         assert w["size_class"] == "large"
@@ -139,7 +139,7 @@ def test_ogre_native_weapons_and_rare_claymore():
         assert w["durability"] == dura and w["min_STR"] == min_str
     clay = G.load_weapon("ogre_claymore")
     assert clay["size_class"] == "large"
-    assert clay["base_damage"] == 30 and clay["weight"] == 55
+    assert clay["base_damage"] == 30 and clay["weight"] == 12
     assert clay["durability"] == 120 and clay["min_STR"] == 68
     assert clay["quality"] == "legendary" and clay["gold_cost_multiplier"] == 10
     assert clay["requires"] == "master_smith"

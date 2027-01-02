@@ -295,10 +295,10 @@ def test_gear_pack_includes_shield_catalogue(tmp_path):
         assert d["system"]["rules"]["item_kind"] == "shield"
         assert d["system"]["weight"] > 0
         assert d["system"]["source_file"] == "rules/shields.json"
-    # PR 40 shipped heater and round_shield icons; the other four keep the default.
-    assert by_id["heater"]["img"] == prefix + "heater.webp"
-    assert by_id["round_shield"]["img"] == prefix + "round_shield.webp"
-    for key in ("buckler", "targe", "kite", "pavise"):
+    # The forge art adds buckler and kite icons; the remaining shields keep the default.
+    for key in ("buckler", "heater", "kite", "round_shield"):
+        assert by_id[key]["img"] == prefix + key + ".webp"
+    for key in ("targe", "pavise"):
         assert by_id[key]["img"] == "icons/svg/shield.svg"
 
 
@@ -351,3 +351,18 @@ def test_no_placeholder_image_files_in_repo():
             if sz <= 1024:
                 bad.append(f"{rel} ({sz} bytes)")
     assert not bad, f"Placeholder or tiny raster image files found: {bad}"
+
+
+def test_no_weapon_armor_or_shield_has_zero_weight_except_unarmored():
+    weapons = json.load(open(os.path.join(ROOT, "rules", "weapons.json"), encoding="utf-8"))
+    zero_weapons = [k for k, w in weapons.items() if not w.get("weight")]
+    assert zero_weapons == [], zero_weapons
+    armors = json.load(open(os.path.join(ROOT, "rules", "armors.json"), encoding="utf-8"))
+    zero_armor = []
+    for tier, variants in armors.items():
+        for variant, spec in variants.items():
+            if not spec.get("weight"):
+                zero_armor.append(f"{tier}.{variant}")
+    assert zero_armor == ["Unarmored.standard"], zero_armor
+    shields = json.load(open(os.path.join(ROOT, "rules", "shields.json"), encoding="utf-8"))["shields"]
+    assert [k for k, s in shields.items() if not s.get("weight")] == []

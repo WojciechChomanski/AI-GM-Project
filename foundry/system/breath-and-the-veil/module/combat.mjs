@@ -15,7 +15,7 @@ import {
 } from "./turn.mjs";
 import { isShield, locationOf } from "./inventory.mjs";
 import { ZONE_IDS, zonesAtZero } from "./character.mjs";
-import { armorZoneState, wornWeaponSystem, shieldBroken, wearReport, applyWearToItem } from "./durability-rules.mjs";
+import { armorZoneState, wornWeaponSystem, shieldBroken, wearReport, applyWearToItem, wearChatHtml } from "./durability-rules.mjs";
 import { armorCovers } from "./combat-rules.mjs";
 import { tokenCenter, isInFrontArc } from "./facing-rules.mjs";
 
@@ -405,12 +405,28 @@ export async function attackWith(actor, weapon, { riposte = null } = {}) {
     const who = res.riposteFor === "defender" ? foeName : actor.name;
     content += `<button type="button" class="riposte-button" data-riposte>${escapeHtml(L("RiposteButton", { name: who }))}</button>`;
   }
-  return ChatMessage.create({
+  const message = await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }),
     flavor: L(riposte ? "RiposteFlavor" : "Flavor", { weapon: weapon.name }),
     content,
     rolls: res.disarmRoll ? [rA, rD, rX] : [rA, rD],
     flags: { [ID]: offer ? { attack: data, riposte: offer } : { attack: data } },
+  });
+  await whisperWearToGMs(res.wear, actor);
+  return message;
+}
+
+/** Full wear numbers, whispered to GMs only. The public card stays number-free. */
+async function whisperWearToGMs(wear, actor) {
+  if (!wear || typeof ChatMessage === "undefined" || typeof game === "undefined") return;
+  const detail = wearChatHtml(wear, chatLabels(), { zoneLabel, escape: escapeHtml });
+  if (!detail) return;
+  const gms = (game.users?.filter?.((u) => u.isGM) || []).map((u) => u.id);
+  if (!gms.length) return;
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: '<div class="breath-combat wear-gm">' + detail + '</div>',
+    whisper: gms,
   });
 }
 

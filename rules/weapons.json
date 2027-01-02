@@ -25,7 +25,7 @@
     "fear_trigger": true,
     "fear_intensity": 8,
     "stamina_cost": 5,
-    "weight": 12,
+    "weight": 3.0,
     "min_STR": 40,
     "features": [
       "point"
@@ -59,7 +59,7 @@
     "fear_trigger": true,
     "fear_intensity": 9,
     "stamina_cost": 5,
-    "weight": 13,
+    "weight": 3.2,
     "notes": "Wavy blade design causes vibrations, making it harder to parry; +5 to disarm maneuvers.",
     "min_STR": 40,
     "features": [
@@ -94,7 +94,7 @@
     "fear_trigger": true,
     "fear_intensity": 8,
     "stamina_cost": 5,
-    "weight": 12,
+    "weight": 2.8,
     "notes": "Scottish greatsword; effective against cavalry with wide swings, +5 attack bonus vs mounted foes.",
     "min_STR": 40,
     "features": [
@@ -129,7 +129,7 @@
     "fear_trigger": true,
     "fear_intensity": 9,
     "stamina_cost": 6,
-    "weight": 14,
+    "weight": 3.4,
     "notes": "German Landsknecht greatsword; designed for pike-breaking, +10 damage vs polearms.",
     "min_STR": 40,
     "features": [
@@ -164,7 +164,7 @@
     "fear_trigger": true,
     "fear_intensity": 8,
     "stamina_cost": 6,
-    "weight": 13,
+    "weight": 3.3,
     "notes": "Iberian Renaissance greatsword, up to 1.8m long, used for crowd control in formations; +5 vs multiple foes.",
     "min_STR": 40,
     "features": [
@@ -199,7 +199,7 @@
     "fear_trigger": true,
     "fear_intensity": 8,
     "stamina_cost": 6,
-    "weight": 13,
+    "weight": 3.2,
     "notes": "Italian two-handed sword from 16th c., evolved from medieval longswords; versatile for thrusting and cutting.",
     "min_STR": 40,
     "features": [
@@ -232,7 +232,8 @@
     ],
     "stamina_cost": 6,
     "armor_piercing": true,
-    "size_class": "medium"
+    "size_class": "medium",
+    "weight": 2.2
   },
   "lucerno_hammer": {
     "name": "Lucerno Hammer",
@@ -254,7 +255,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 6,
-    "weight": 15,
+    "weight": 3.2,
     "notes": "Swiss anti-armor hammer with spike; +5 piercing alternate mode for armor gaps.",
     "min_STR": 42,
     "features": [
@@ -292,7 +293,8 @@
     "stamina_cost": 4,
     "armor_piercing": false,
     "two_hand_guard_set": "2H_sword",
-    "size_class": "medium"
+    "size_class": "medium",
+    "weight": 1.6
   },
   "arming_sword": {
     "name": "Arming Sword",
@@ -316,7 +318,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.3,
     "notes": "Standard knightly sword; versatile for one-hand with shield.",
     "features": [
       "point"
@@ -346,7 +348,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.4,
     "notes": "Viking high-quality steel sword; superior durability, +10 vs rust/corrosion.",
     "features": [
       "point"
@@ -376,7 +378,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.5,
     "notes": "European cleaver-like sword, 12th-14th c. England/France; heavy chopping, +5 vs unarmored.",
     "features": [
       "point"
@@ -406,7 +408,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.3,
     "notes": "German single-edged sword, 14th-16th c.; knife-like hilt, used by commoners; +5 in close quarters.",
     "features": [
       "point"
@@ -435,7 +437,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.4,
     "notes": "French thrusting sword, 14th-17th c.; edgeless for armor penetration, +10 vs plate gaps.",
     "features": [
       "point"
@@ -465,7 +467,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.2,
     "notes": "Polish curved sabre, 16th c.; Hussar weapon, +5 from horseback.",
     "features": [
       "point"
@@ -495,7 +497,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.2,
     "notes": "Polish/Ottoman sabre variant, 17th c.; ornate hilt, +5 to draw cuts.",
     "features": [
       "point"
@@ -524,7 +526,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.4,
     "notes": "Polish thrusting sword, 15th-16th c.; long blade for cavalry, +10 vs armor.",
     "features": [
       "point"
@@ -554,7 +556,7 @@
     "fear_trigger": true,
     "fear_intensity": 4,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.1,
     "notes": "Russian/Cossack sabre, 12th c. origins; hiltless guard, +5 quick draws.",
     "features": [
       "point"
@@ -584,7 +586,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.2,
     "notes": "Ottoman Turkish sabre, 15th c.; curved for deep cuts, +5 bleed chance.",
     "features": [
       "point"
@@ -614,7 +616,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.2,
     "notes": "Polish Winged Hussar sabre, 17th c.; lightweight curved blade for devastating charges, renowned in battles like Vienna 1683; +10 from horseback vs infantry.",
     "features": [
       "point"
@@ -644,7 +646,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.2,
     "notes": "Hungarian light cavalry sabre, 15th-18th c.; curved blade influenced by Turkish designs, used by hussars across Europe; +5 slashing from mount.",
     "features": [
       "point"
@@ -674,7 +676,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.1,
     "notes": "British pattern 1796 sabre, Napoleonic Wars; curved blade for slashing, infamous for Waterloo; +10 damage on cavalry charges.",
     "features": [
       "point"
@@ -704,7 +706,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 6,
+    "weight": 1.4,
     "notes": "French Napoleonic heavy cavalry sabre, straight blade for thrust and cut; used by cuirassiers, effective vs infantry; +5 vs unarmored.",
     "features": [
       "point"
@@ -734,7 +736,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.5,
     "notes": "Straight-bladed cavalry sword, 17th-18th c. Germany/Sweden/Russia; heavy for cutting and thrusting from horseback; +5 vs armored foes.",
     "features": [
       "point"
@@ -764,7 +766,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.4,
     "notes": "English Civil War cavalry sword, 17th c.; basket hilt with engraved heads, versatile for cavalry; +5 parry.",
     "features": [
       "point"
@@ -794,7 +796,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 1.4,
     "notes": "Broad straight sword, 17th c. France/Netherlands; used by heavy cavalry, good for thrust; +5 piercing.",
     "features": [
       "point"
@@ -824,7 +826,7 @@
     "fear_trigger": true,
     "fear_intensity": 4,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.1,
     "notes": "Early medieval Hungarian sabre, 9th-10th c.; curved blade from steppe influences, light cavalry use; +5 mobility on horse.",
     "features": [
       "point"
@@ -854,7 +856,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.0,
     "notes": "Early medieval Avar sabre found in Bulgaria/Hungary, 7th-9th c.; single-edged curved blade, nomadic cavalry origin; +5 vs light armor.",
     "features": [
       "point"
@@ -888,7 +890,8 @@
     ],
     "stamina_cost": 3,
     "armor_piercing": false,
-    "size_class": "medium"
+    "size_class": "medium",
+    "weight": 1.0
   },
   "gladius": {
     "name": "Gladius",
@@ -912,7 +915,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.1,
     "notes": "Roman short sword; excellent for thrusting in close formation, +5 in shield wall tactics.",
     "features": [
       "point"
@@ -939,7 +942,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 2,
+    "weight": 0.4,
     "features": [
       "point"
     ],
@@ -964,7 +967,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 2,
+    "weight": 0.4,
     "notes": "Anti-armor dagger; tapered blade for mail gaps, +5 vs chain armor.",
     "features": [
       "point"
@@ -990,7 +993,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 1,
+    "weight": 0.3,
     "notes": "Narrow blade for thrusting into joints; +10 vs plate armor gaps.",
     "features": [
       "point"
@@ -1017,7 +1020,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 2,
+    "weight": 0.45,
     "notes": "Swiss dagger; H-shaped hilt for better grip, +5 to grapple maneuvers.",
     "features": [
       "point"
@@ -1043,7 +1046,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 2,
+    "weight": 0.4,
     "notes": "English 14th-16th c. dagger; phallic hilt, civilian carry, +5 conceal.",
     "features": [
       "point"
@@ -1069,7 +1072,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 1,
+    "weight": 0.3,
     "notes": "French/English mercy dagger, 12th c.; for finishing wounded, +10 vs downed foes.",
     "features": [
       "point"
@@ -1096,7 +1099,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 3,
+    "weight": 0.6,
     "notes": "Anglo-Saxon broken-back knife, 5th-11th c.; utility/combat, +5 slash.",
     "features": [
       "point"
@@ -1123,7 +1126,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 3,
+    "weight": 0.7,
     "notes": "Italian broad dagger, 15th c.; five-finger width blade, +5 thrust.",
     "features": [
       "point"
@@ -1150,7 +1153,7 @@
     "fear_trigger": true,
     "fear_intensity": 4,
     "stamina_cost": 3,
-    "weight": 3,
+    "weight": 0.8,
     "notes": "Ottoman Turkish short sword/dagger, 16th-19th c.; curved for draw cuts, +5 bleed.",
     "features": [
       "point"
@@ -1176,7 +1179,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 2,
+    "weight": 0.5,
     "notes": "Caucasian/Russian dagger, evolved from Roman blades; +5 vs mail.",
     "features": [
       "point"
@@ -1198,7 +1201,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 8,
+    "weight": 2.0,
     "min_STR": 38,
     "features": [],
     "armor_piercing": false,
@@ -1222,7 +1225,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.8,
     "notes": "Flanged head for armor crushing; +5 vs plate.",
     "features": [],
     "armor_piercing": true,
@@ -1246,7 +1249,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 4,
-    "weight": 7,
+    "weight": 2.0,
     "notes": "Spiked ball head; causes additional bleeding on hit.",
     "features": [],
     "armor_piercing": true,
@@ -1270,7 +1273,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 5,
-    "weight": 8,
+    "weight": 2.2,
     "notes": "Chain-mounted head; bypasses shields, +10 vs shielded foes.",
     "min_STR": 35,
     "features": [
@@ -1298,7 +1301,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.6,
     "notes": "Volga Bulgarian/Russian war hammer, 10th-13th c.; pick side for piercing, +5 vs armor.",
     "features": [
       "beak"
@@ -1324,7 +1327,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 7,
+    "weight": 1.8,
     "notes": "Versatile axe; +5 to hook/disarm maneuvers.",
     "features": [
       "hook"
@@ -1351,7 +1354,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.5,
     "notes": "European cavalry axe, 15th c.; hammer back, +5 from mount.",
     "features": [
       "beak"
@@ -1377,7 +1380,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 4,
-    "weight": 7,
+    "weight": 1.8,
     "notes": "Turkish/Persian battle axe, medieval; ornate, +5 vs shields.",
     "features": [],
     "armor_piercing": true,
@@ -1401,7 +1404,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 5,
-    "weight": 10,
+    "weight": 2.4,
     "notes": "Viking long-hafted axe; extended reach, +5 vs shields.",
     "min_STR": 38,
     "features": [
@@ -1429,7 +1432,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 5,
-    "weight": 11,
+    "weight": 2.8,
     "notes": "Russian/Polish poleaxe, 15th-17th c.; long blade, +10 vs infantry lines.",
     "min_STR": 38,
     "features": [
@@ -1457,7 +1460,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 5,
-    "weight": 10,
+    "weight": 2.6,
     "notes": "Scottish poleaxe, 15th c.; hook for pulling, +5 vs mounted.",
     "min_STR": 38,
     "features": [
@@ -1488,7 +1491,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 5,
-    "weight": 9,
+    "weight": 2.8,
     "notes": "Multi-tool polearm (axe/hammer/spike); switch damage_type mid-fight.",
     "min_STR": 36,
     "features": [
@@ -1519,7 +1522,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 5,
-    "weight": 10,
+    "weight": 2.8,
     "notes": "Swiss guard weapon; hook for pulling riders, +10 vs mounted.",
     "min_STR": 38,
     "features": [
@@ -1549,7 +1552,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 8,
+    "weight": 2.4,
     "notes": "English billhook; pulls/disarms, +5 to trip foes.",
     "min_STR": 35,
     "features": [
@@ -1579,7 +1582,7 @@
     "fear_trigger": true,
     "fear_intensity": 6,
     "stamina_cost": 5,
-    "weight": 9,
+    "weight": 2.5,
     "notes": "Curved blade polearm; sweeping cuts, +5 to multi-target.",
     "min_STR": 36,
     "features": [
@@ -1607,7 +1610,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 2.2,
     "notes": "Basic thrusting weapon; throwable, +5 reach vs melee.",
     "features": [
       "point"
@@ -1634,7 +1637,7 @@
     "fear_trigger": true,
     "fear_intensity": 8,
     "stamina_cost": 6,
-    "weight": 10,
+    "weight": 4.0,
     "notes": "Cavalry charge weapon; +15 damage on mounted charge, breaks on impact.",
     "min_STR": 38,
     "features": [
@@ -1662,7 +1665,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 2.6,
     "notes": "Crossbar prevents impaled foes from closing; +5 vs charging beasts.",
     "features": [
       "point"
@@ -1684,7 +1687,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 3,
+    "weight": 1.1,
     "notes": "English longbow; high draw weight, +5 pierce vs mail at range.",
     "features": [],
     "armor_piercing": false,
@@ -1704,7 +1707,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 3,
+    "weight": 0.9,
     "notes": "Middle Eastern/Mongol bow; curved for power, +5 from horseback.",
     "features": [],
     "armor_piercing": false,
@@ -1724,7 +1727,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 5,
-    "weight": 8,
+    "weight": 5.5,
     "notes": "High penetration; +10 vs plate, slow reload.",
     "features": [],
     "armor_piercing": false,
@@ -1744,7 +1747,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 6,
-    "weight": 10,
+    "weight": 7.5,
     "notes": "Heavy crossbow; cranked for power, +15 vs heavy armor, very slow reload.",
     "features": [],
     "armor_piercing": false,
@@ -1764,7 +1767,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.0,
     "notes": "Thrown spear; +5 at short range, can pin shields.",
     "features": [],
     "armor_piercing": false,
@@ -1784,7 +1787,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.2,
     "notes": "Roman javelin; bends on impact, disables shields (+10 vs shielded).",
     "features": [],
     "armor_piercing": false,
@@ -1804,7 +1807,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 0.8,
     "notes": "Francisca-style; spins for impact, +5 vs shields.",
     "features": [],
     "armor_piercing": true,
@@ -1824,7 +1827,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 5,
+    "weight": 0.7,
     "notes": "Frankish throwing axe; curved for hooking, +5 disarm on hit.",
     "features": [],
     "armor_piercing": true,
@@ -1849,7 +1852,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.6,
     "notes": "Simple wooden staff; versatile defense, +5 parry.",
     "features": [],
     "armor_piercing": false,
@@ -1874,7 +1877,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 3,
-    "weight": 4,
+    "weight": 1.5,
     "notes": "Long staff; extended reach, +5 vs multiple foes.",
     "features": [],
     "armor_piercing": false,
@@ -1894,7 +1897,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 2,
-    "weight": 1,
+    "weight": 0.2,
     "notes": "Simple projectile; cheap ammo, +5 vs unarmored heads.",
     "features": [],
     "armor_piercing": false,
@@ -1914,7 +1917,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 3,
+    "weight": 0.6,
     "notes": "Dart thrower; increased range/force, +5 pierce.",
     "features": [],
     "armor_piercing": false,
@@ -1939,7 +1942,7 @@
     "fear_trigger": true,
     "fear_intensity": 5,
     "stamina_cost": 4,
-    "weight": 6,
+    "weight": 1.8,
     "notes": "Volga Bulgarian/Russian war hammer, 10th-13th c.; pick side for piercing, +5 vs armor.",
     "features": [
       "beak"
@@ -1969,7 +1972,7 @@
     "base_damage": 16,
     "durability": 40,
     "stamina_cost": 6,
-    "weight": 9,
+    "weight": 7.0,
     "min_STR": 32,
     "reload_rounds": 3,
     "misfire_chance": 15
@@ -1995,7 +1998,7 @@
     "base_damage": 15,
     "durability": 42,
     "stamina_cost": 5,
-    "weight": 8,
+    "weight": 5.0,
     "min_STR": 30,
     "reload_rounds": 3,
     "misfire_chance": 12
@@ -2021,7 +2024,7 @@
     "base_damage": 10,
     "durability": 35,
     "stamina_cost": 4,
-    "weight": 2,
+    "weight": 1.2,
     "min_STR": 20,
     "reload_rounds": 2,
     "misfire_chance": 20
@@ -2047,7 +2050,7 @@
     "base_damage": 16,
     "durability": 45,
     "stamina_cost": 6,
-    "weight": 9,
+    "weight": 7.5,
     "min_STR": 32,
     "reload_rounds": 3,
     "misfire_chance": 10
@@ -2073,7 +2076,7 @@
     "base_damage": 18,
     "durability": 55,
     "stamina_cost": 6,
-    "weight": 10,
+    "weight": 8.5,
     "min_STR": 35,
     "reload_rounds": 3,
     "misfire_chance": 8
@@ -2092,7 +2095,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 6,
-    "weight": 12,
+    "weight": 8.0,
     "min_STR": 36,
     "features": [
       "repeater",
@@ -2130,7 +2133,7 @@
     "base_damage": 28,
     "durability": 35,
     "stamina_cost": 10,
-    "weight": 40,
+    "weight": 18.0,
     "min_STR": 62,
     "reload_rounds": 4,
     "misfire_chance": 25
@@ -2149,7 +2152,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 5,
-    "weight": 25,
+    "weight": 8.0,
     "min_STR": 55,
     "features": [
       "improvised",
@@ -2173,7 +2176,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 6,
-    "weight": 45,
+    "weight": 12.0,
     "min_STR": 60,
     "features": [
       "improvised",
@@ -2198,7 +2201,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 6,
-    "weight": 35,
+    "weight": 10.0,
     "min_STR": 58,
     "features": [
       "improvised",
@@ -2223,7 +2226,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 7,
-    "weight": 50,
+    "weight": 12.0,
     "min_STR": 62,
     "features": [
       "ogre"
@@ -2246,7 +2249,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 6,
-    "weight": 40,
+    "weight": 11.0,
     "min_STR": 60,
     "features": [
       "ogre",
@@ -2270,7 +2273,7 @@
     "fear_trigger": true,
     "fear_intensity": 7,
     "stamina_cost": 8,
-    "weight": 60,
+    "weight": 15.0,
     "min_STR": 65,
     "features": [
       "ogre"
@@ -2305,7 +2308,7 @@
     "fear_trigger": true,
     "fear_intensity": 12,
     "stamina_cost": 9,
-    "weight": 55,
+    "weight": 12.0,
     "min_STR": 68,
     "features": [
       "point",
@@ -2356,7 +2359,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 5,
+    "weight": 3.5,
     "min_STR": 20,
     "features": [],
     "armor_piercing": false,
@@ -2378,7 +2381,7 @@
     "fear_trigger": false,
     "fear_intensity": 0,
     "stamina_cost": 4,
-    "weight": 2,
+    "weight": 0.8,
     "min_STR": 24,
     "features": [],
     "armor_piercing": false,

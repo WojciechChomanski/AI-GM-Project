@@ -394,6 +394,37 @@ export function applyWearToItem(item, entries) {
   return { update: shield ? shieldUpdate(s) : weaponUpdate(s), entries: mine };
 }
 
+/** Public chat: short phrases, no durability numbers. Full numbers stay on wearChatHtml (GM whisper / item sheets). */
+export function wearPublicHtml(report, L = {}, { escape = (s) => String(s ?? "") } = {}) {
+  const all = [...(report?.attacker || []), ...(report?.defender || [])];
+  if (!all.length) return "";
+  const phrases = [];
+  const add = (text) => { if (text && !phrases.includes(text)) phrases.push(text); };
+  for (const x of all) {
+    const kind = x.kind;
+    const bandBefore = conditionMultiplier(x.before, x.max);
+    const bandAfter = conditionMultiplier(x.after, x.max);
+    if (x.destroyed) {
+      add(kind === "shield" ? (L.shieldDestroyed || "Shield destroyed")
+        : kind === "armor" ? (L.armorDestroyed || "Armour destroyed")
+        : (L.weaponDestroyed || "Weapon destroyed"));
+    } else if (x.broken || x.after <= 0) {
+      add(kind === "shield" ? (L.shieldBroken || "Shield broken")
+        : kind === "armor" ? (L.armorBroken || "Armour broken")
+        : (L.weaponBroken || "Weapon broken"));
+    } else if (x.marks > 0 || bandBefore !== bandAfter) {
+      add(kind === "shield" ? (L.shieldCracked || "Shield cracked")
+        : kind === "armor" ? (L.armorCracked || "Armour cracked")
+        : (L.weaponMarked || "Weapon marked"));
+    } else {
+      add(kind === "shield" ? (L.shieldBattered || "Shield battered")
+        : kind === "armor" ? (L.armorScarred || "Armour scarred")
+        : (L.weaponWorn || "Weapon worn"));
+    }
+  }
+  return '<p class="line wear">' + phrases.map(escape).join(" &middot; ") + '</p>';
+}
+
 /** One compact chat line plus notices. L: localized strings. */
 export function wearChatHtml(report, L = {}, { zoneLabel = (z) => z, escape = (s) => String(s ?? "") } = {}) {
   const all = [...(report?.attacker || []), ...(report?.defender || [])];

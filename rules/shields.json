@@ -26,7 +26,7 @@
     },
     "targe": {
       "name": "Targe",
-      "weight": 2.5,
+      "weight": 3.2,
       "coverage_cone_deg": 55,
       "zone_coverage": {
         "head": 0.25,
@@ -56,7 +56,7 @@
     },
     "heater": {
       "name": "Heater Shield",
-      "weight": 3.2,
+      "weight": 4.0,
       "coverage_cone_deg": 60,
       "zone_coverage": {
         "head": 0.4,
@@ -71,7 +71,7 @@
     },
     "kite": {
       "name": "Kite Shield",
-      "weight": 5.0,
+      "weight": 5.5,
       "coverage_cone_deg": 70,
       "zone_coverage": {
         "head": 0.4,
@@ -86,7 +86,7 @@
     },
     "pavise": {
       "name": "Pavise",
-      "weight": 9.0,
+      "weight": 8.5,
       "coverage_cone_deg": 90,
       "zone_coverage": {
         "head": 0.6,

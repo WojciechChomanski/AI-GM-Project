@@ -224,3 +224,17 @@ test("classes pack does not contain Cleric", () => {
   const errs = verifyClassPack([...classes, { name: "Cleric", source_id: "Cleric" }]);
   assert.ok(errs.some((e) => /cleric/i.test(e)));
 });
+
+test("race traits stay in character data and the sheet shows them only to the GM", () => {
+  const races = loadPack("races");
+  const human = bySource(races, "Human");
+  const computed = computeCharacter({ raceItem: human, genderItem: bySource(loadPack("genders"), "Human_Male"), classItem: bySource(loadPack("classes"), "Crusader_Knight") });
+  const names = computed.features.filter((f) => f.source === "race").map((f) => f.name);
+  assert.ok(names.some((n) => /Breath of the Maker/.test(n)), names.join(", "));
+  assert.ok(names.some((n) => /Aegis of the Word/.test(n)), names.join(", "));
+  assert.ok(names.some((n) => /Sanctified Steel/.test(n)), names.join(", "));
+  const sheet = fs.readFileSync(path.join(here, "..", "breath-and-the-veil", "module", "sheets.mjs"), "utf8");
+  assert.match(sheet, /game\.user\?\.isGM \? computed\.features : computed\.features\.filter\(\(f\) => f\.source !== "race"\)/);
+  const playerFeatures = computed.features.filter((f) => f.source !== "race");
+  assert.equal(playerFeatures.some((f) => /Breath of the Maker|Aegis of the Word|Sanctified Steel/.test(f.name)), false);
+});

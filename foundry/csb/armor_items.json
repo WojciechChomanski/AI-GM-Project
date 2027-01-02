@@ -44,7 +44,7 @@
         "rigid": 0,
         "coverage": "chest",
         "stamina_penalty": 1,
-        "weight": 5,
+        "weight": 2.5,
         "max_durability": 40
       }
     }
@@ -69,7 +69,7 @@
         "rigid": 0,
         "coverage": "chest",
         "stamina_penalty": 0,
-        "weight": 3,
+        "weight": 1.8,
         "max_durability": 30
       }
     }
@@ -94,7 +94,7 @@
         "rigid": 0,
         "coverage": "chest",
         "stamina_penalty": 2,
-        "weight": 7,
+        "weight": 3.2,
         "max_durability": 50
       }
     }
@@ -119,7 +119,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm",
         "stamina_penalty": 2,
-        "weight": 7,
+        "weight": 3.5,
         "max_durability": 50
       }
     }
@@ -144,7 +144,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm",
         "stamina_penalty": 1,
-        "weight": 5,
+        "weight": 2.8,
         "max_durability": 40
       }
     }
@@ -169,7 +169,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm",
         "stamina_penalty": 3,
-        "weight": 9,
+        "weight": 4.2,
         "max_durability": 60
       }
     }
@@ -194,7 +194,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 3,
-        "weight": 10,
+        "weight": 11.0,
         "max_durability": 60
       }
     }
@@ -219,7 +219,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 2,
-        "weight": 8,
+        "weight": 9.0,
         "max_durability": 50
       }
     }
@@ -244,7 +244,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 4,
-        "weight": 12,
+        "weight": 13.0,
         "max_durability": 70
       }
     }
@@ -269,7 +269,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 4,
-        "weight": 12,
+        "weight": 10.0,
         "max_durability": 70
       }
     }
@@ -294,7 +294,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 3,
-        "weight": 10,
+        "weight": 8.5,
         "max_durability": 60
       }
     }
@@ -319,7 +319,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 5,
-        "weight": 14,
+        "weight": 11.5,
         "max_durability": 80
       }
     }
@@ -344,7 +344,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach,left_upper_leg,right_upper_leg",
         "stamina_penalty": 5,
-        "weight": 15,
+        "weight": 13.0,
         "max_durability": 80
       }
     }
@@ -369,7 +369,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach,left_upper_leg,right_upper_leg",
         "stamina_penalty": 4,
-        "weight": 12,
+        "weight": 10.5,
         "max_durability": 70
       }
     }
@@ -394,7 +394,7 @@
         "rigid": 0,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach,left_upper_leg,right_upper_leg",
         "stamina_penalty": 6,
-        "weight": 18,
+        "weight": 15.0,
         "max_durability": 90
       }
     }
@@ -419,7 +419,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 9,
-        "weight": 12.6,
+        "weight": 8.0,
         "max_durability": 48
       }
     }
@@ -444,7 +444,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach",
         "stamina_penalty": 10,
-        "weight": 14.9,
+        "weight": 9.2,
         "max_durability": 52
       }
     }
@@ -469,7 +469,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach,left_upper_leg,right_upper_leg",
         "stamina_penalty": 8,
-        "weight": 15.9,
+        "weight": 16.5,
         "max_durability": 54
       }
     }
@@ -494,7 +494,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,stomach,left_upper_leg,right_upper_leg",
         "stamina_penalty": 9,
-        "weight": 19.0,
+        "weight": 18.0,
         "max_durability": 60
       }
     }
@@ -519,7 +519,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,left_lower_arm,right_lower_arm,stomach,left_upper_leg,right_upper_leg,left_lower_leg,right_lower_leg,head,throat,groin",
         "stamina_penalty": 10,
-        "weight": 32.2,
+        "weight": 23.0,
         "max_durability": 143
       }
     }
@@ -544,7 +544,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,left_lower_arm,right_lower_arm,stomach,left_upper_leg,right_upper_leg,left_lower_leg,right_lower_leg,head,throat,groin",
         "stamina_penalty": 11,
-        "weight": 36.8,
+        "weight": 25.0,
         "max_durability": 156
       }
     }
@@ -569,7 +569,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,left_lower_arm,right_lower_arm,stomach,left_upper_leg,right_upper_leg,left_lower_leg,right_lower_leg,head,throat,groin",
         "stamina_penalty": 12,
-        "weight": 40.2,
+        "weight": 33.0,
         "max_durability": 156
       }
     }
@@ -594,7 +594,7 @@
         "rigid": 1,
         "coverage": "chest,left_upper_arm,right_upper_arm,left_lower_arm,right_lower_arm,stomach,left_upper_leg,right_upper_leg,left_lower_leg,right_lower_leg,head,throat,groin",
         "stamina_penalty": 13,
-        "weight": 46.0,
+        "weight": 35.0,
         "max_durability": 169
       }
     }
@@ -619,7 +619,7 @@
         "rigid": 0,
         "coverage": "chest,stomach,groin,left_upper_arm,right_upper_arm,left_upper_leg,right_upper_leg",
         "stamina_penalty": 2,
-        "weight": 28,
+        "weight": 32.0,
         "max_durability": 50
       }
     }
