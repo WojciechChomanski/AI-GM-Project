@@ -19,7 +19,8 @@ def built(tmp_path):
     docs = {}
     for pack in counts:
         d = tmp_path / pack
-        docs[pack] = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(d.iterdir())]
+        docs[pack] = [x for x in (json.loads(p.read_text(encoding="utf-8")) for p in sorted(d.iterdir()))
+                      if not B.is_folder(x)]
     return counts, docs
 
 
@@ -321,7 +322,7 @@ def test_weapon_and_armor_items_carry_the_chatgpt_icons(tmp_path):
     assert by_id["greatsword"]["img"] == prefix + "weapons/greatsword.webp"  # approved stand-in
     assert by_id["sling"]["img"] == "icons/svg/sword.svg"
     assert by_id["atlatl"]["img"] == "icons/svg/sword.svg"
-    assert sum(1 for d in docs["weapons"] if d["img"].startswith(prefix)) == 71
+    assert sum(1 for d in docs["weapons"] if d["img"].startswith(prefix)) == 73
     armour = {d["system"]["source_id"]: d for d in docs["armor"]}
     assert armour["Heavy_Heavy.dwarven"]["img"] == prefix + "armor/heavy_heavy-dwarven.webp"
     assert armour["Unarmored.standard"]["img"] == "icons/svg/shield.svg"

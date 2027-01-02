@@ -550,6 +550,140 @@ def actors(packs):
     return [actor(fn, packs) for fn in PREMADE_ACTORS] + [npc_actor(fn, packs) for fn in NPC_ACTORS]
 
 
+
+# --- Compendium folders (built with the packs, so they ship in every release) -----------------------------------
+# Foundry stores compendium folders as Folder documents inside the pack: "_key" "!folders!<id>", "type" is the
+# document type the folder holds ("Item"), and "folder" is the parent folder id (null at the top level).
+# Folder ids are stable like item ids (doc_id of "folder:<path>"), so a rebuild updates instead of duplicating.
+#
+# Weapons: by type, then by race only where the data marks a weapon as racial.
+#   type   1H_* / dagger / shortsword            -> One-Handed
+#          "sword": longsword (two_hand_guard_set) -> Two-Handed; shortsword -> One-Handed
+#          2H_* / staff                           -> Two-Handed
+#          polearm                                -> Polearms
+#          ranged                                 -> Ranged
+#          thrown                                 -> Thrown
+#          gunpowder                              -> Firearms
+#          anything else (improvised)             -> Other
+#   race   size_class "large" or key "ogre_*"     -> Ogre
+#          key or name contains "dwar"            -> Dwarf
+#          key or name contains "elf"/"elven"     -> Elf
+#          otherwise the weapon is shared gear and sits directly in its type folder (not guessed as Human).
+# Armour: by race, then tier. variant "standard" -> Human, "elven" -> Elf, "dwarven" -> Dwarf,
+#         tier "Ogre_*" or size_class "large" -> Ogre; unknown variant -> Other.
+# Gear pack: shields (rules/shields.json) -> Shields / <shield type>; the rest -> Gear.
+WEAPON_TYPE_FOLDERS = [
+    ("1H_sword", "One-Handed"), ("1H_axe", "One-Handed"), ("1H_blunt", "One-Handed"), ("dagger", "One-Handed"),
+    ("shortsword", "One-Handed"),
+    ("2H_sword", "Two-Handed"), ("2H_axe", "Two-Handed"), ("2H_hammer", "Two-Handed"), ("staff", "Two-Handed"),
+    ("polearm", "Polearms"), ("ranged", "Ranged"), ("thrown", "Thrown"), ("gunpowder", "Firearms"),
+]
+WEAPON_FOLDER_ORDER = ["One-Handed", "Two-Handed", "Polearms", "Ranged", "Thrown", "Firearms", "Other"]
+RACE_FOLDER_ORDER = ["Human", "Dwarf", "Elf", "Ogre", "Other"]
+ARMOR_VARIANT_RACE = {"standard": "Human", "elven": "Elf", "dwarven": "Dwarf", "ogre": "Ogre"}
+
+
+def folder_doc(pack, path, name, parent=None, sort=0, doc_type="Item"):
+    fid = doc_id(pack, "folder:" + path)
+    return {"_id": fid, "_key": f"!folders!{fid}", "name": name, "type": doc_type, "description": "",
+            "folder": parent, "sorting": "a", "sort": sort, "color": None, "flags": {}}
+
+
+def is_folder(doc):
+    return str(doc.get("_key", "")).startswith("!folders!")
+
+
+class _Folders:
+    """Collects folders of one pack by path and hands out their ids."""
+
+    def __init__(self, pack, doc_type="Item"):
+        self.pack, self.doc_type, self.by_path = pack, doc_type, {}
+
+    def get(self, path, name, parent_path=None, order=None):
+        if path not in self.by_path:
+            parent = self.by_path[parent_path]["_id"] if parent_path else None
+            sort = (order.index(name) + 1) * 100000 if order and name in order else 0
+            self.by_path[path] = folder_doc(self.pack, path, name, parent, sort, self.doc_type)
+        return self.by_path[path]["_id"]
+
+    def docs(self):
+        return list(self.by_path.values())
+
+
+def weapon_folder_type(system):
+    wtype = str(system.get("weapon_type") or "")
+    if wtype == "sword":
+        if system.get("two_hand_guard_set"):
+            return "Two-Handed"          # longsword: hand-and-a-half, held in two hands by default
+        return "One-Handed" if system.get("source_id") == "shortsword" else "Other"
+    return dict(WEAPON_TYPE_FOLDERS).get(wtype, "Other")
+
+
+def weapon_folder_race(system):
+    key = str(system.get("source_id") or "").lower()
+    name = str(system.get("_name") or "").lower()
+    if str(system.get("size_class") or "").lower() == "large" or key.startswith("ogre_"):
+        return "Ogre"
+    if "dwar" in key or "dwar" in name:
+        return "Dwarf"
+    if "elf" in key or "elven" in key or "elf" in name or "elven" in name:
+        return "Elf"
+    return None
+
+
+def armor_folder_race(system):
+    tier, variant = str(system.get("tier") or ""), str(system.get("variant") or "").lower()
+    if tier.lower().startswith("ogre") or str(system.get("size_class") or "").lower() == "large":
+        return "Ogre"
+    return ARMOR_VARIANT_RACE.get(variant, "Other")
+
+
+def armor_tier_label(tier):
+    return str(tier).replace("_", " ")
+
+
+def fold_weapons(docs):
+    f = _Folders("weapons")
+    for d in docs:
+        s = dict(d["system"], _name=d["name"])
+        top = weapon_folder_type(s)
+        target = f.get(top, top, order=WEAPON_FOLDER_ORDER)
+        race = weapon_folder_race(s)
+        if race:
+            target = f.get(f"{top}/{race}", race, top, RACE_FOLDER_ORDER)
+        d["folder"] = target
+    return docs + f.docs()
+
+
+def fold_armor(docs):
+    f = _Folders("armor")
+    tiers = []
+    for d in docs:
+        t = armor_tier_label(d["system"].get("tier"))
+        if t not in tiers:
+            tiers.append(t)
+    for d in docs:
+        s = d["system"]
+        race = armor_folder_race(s)
+        parent = f.get(race, race, order=RACE_FOLDER_ORDER)
+        tier = armor_tier_label(s.get("tier"))
+        d["folder"] = f.get(f"{race}/{s.get('tier')}", tier, race, tiers)
+    return docs + f.docs()
+
+
+def fold_gear(docs):
+    f = _Folders("gear")
+    shields = f.get("shields", "Shields", order=["Shields", "Gear"])
+    other = f.get("gear", "Gear", order=["Shields", "Gear"])
+    for d in docs:
+        s = d["system"]
+        if (s.get("rules") or {}).get("item_kind") == "shield" or s.get("source_file") == "rules/shields.json":
+            d["folder"] = f.get("shields/" + s["source_id"], d["name"], "shields")
+        else:
+            d["folder"] = other
+    return docs + f.docs()
+
+
 def build(out_dir=OUT):
     t, names = talents()
     packs = {"weapons": weapons(), "armor": armor(), "classes": classes(), "races": races(), "genders": genders(),
@@ -557,6 +691,9 @@ def build(out_dir=OUT):
              "advantages": creation("advantages", "advantages.json", "advantage", names), "skills": skills(),
              "gear": gear(), "scenes": [SCENE.scene(doc_id)]}
     packs["actors"] = actors(packs)
+    packs["weapons"] = fold_weapons(packs["weapons"])
+    packs["armor"] = fold_armor(packs["armor"])
+    packs["gear"] = fold_gear(packs["gear"])
     shutil.rmtree(out_dir, ignore_errors=True)
     for pack, docs in packs.items():
         d = os.path.join(out_dir, pack)
@@ -565,7 +702,8 @@ def build(out_dir=OUT):
             with open(os.path.join(d, f"{doc['_id']}.json"), "w", encoding="utf-8") as f:
                 json.dump(doc, f, indent=2, ensure_ascii=False, sort_keys=True)
                 f.write("\n")
-    return {k: len(v) for k, v in packs.items()}
+    # item/actor/scene counts only; compendium folders are reported separately
+    return {k: sum(1 for d in v if not is_folder(d)) for k, v in packs.items()}
 
 
 if __name__ == "__main__":
