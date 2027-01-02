@@ -98,9 +98,9 @@ test("every pack extracts, matches its type, and carries no hidden-stat keys", a
   }
 });
 
-test("version is 0.5.8 and every pack has a shipped banner", () => {
-  assert.equal(manifest.version, "0.5.8");
-  assert.match(manifest.download, /\/releases\/download\/v0\.5\.8\/breath-and-the-veil\.zip$/);
+test("version is 0.5.9 and every pack has a shipped banner", () => {
+  assert.equal(manifest.version, "0.5.9");
+  assert.match(manifest.download, /\/releases\/download\/v0\.5\.9\/breath-and-the-veil\.zip$/);
   for (const pack of manifest.packs) {
     assert.equal(pack.banner, `assets/banners/${pack.name}.webp`, pack.name);
     const file = path.join(sys, pack.banner);
