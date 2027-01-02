@@ -20,7 +20,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.join(here, "..", "..", "..");
 const rules = (f) => JSON.parse(fs.readFileSync(path.join(repo, "rules", f), "utf8").replace(/^\uFEFF/, ""));
 const src = path.join(here, "..", "build", "packs-src");
-const docs = (pack) => fs.readdirSync(path.join(src, pack)).map((f) => JSON.parse(fs.readFileSync(path.join(src, pack, f), "utf8")));
+const docs = (pack) => fs.readdirSync(path.join(src, pack)).map((f) => JSON.parse(fs.readFileSync(path.join(src, pack, f), "utf8"))).filter((d) => !String(d._key || "").startsWith("!folders!"));
 const weapons = Object.fromEntries(docs("weapons").map((d) => [d.system.source_id, d.system]));
 const armors = Object.fromEntries(docs("armor").map((d) => [d.system.source_id, d.system]));
 const actors = Object.fromEntries(docs("actors").map((d) => [d.name, d]));

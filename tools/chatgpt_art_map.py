@@ -120,6 +120,8 @@ FORGE_ART = {
     ('shields', 'buckler'): ('buckler', [], 'high', 'New forge art'),
     ('shields', 'heater'): ('human-heater-shield', ['heater-shield', 'heater-shield-rear'], 'high', 'New forge art'),
     ('shields', 'kite'): ('human-kite-shield', [], 'high', 'New forge art'),
+    ('weapons', 'kriegsmesser'): ('human-kriegsmesser', [], 'high', 'New forge art; own item'),
+    ('weapons', 'sabre'): ('human-saber', [], 'high', 'New forge art; own item, plain human sabre'),
     ('shields', 'round_shield'): ('human-round-shield', ['round-shield'], 'high', 'New forge art'),
 }
 for (_kind, _key), _entry in FORGE_ART.items():

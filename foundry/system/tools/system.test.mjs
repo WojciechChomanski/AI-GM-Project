@@ -65,7 +65,9 @@ test("every pack extracts, matches its type, and carries no hidden-stat keys", a
   for (const pack of manifest.packs) {
     const out = path.join(tmp, pack.name);
     await extractPack(path.join(sys, pack.path), out, { log: false });
-    const docs = fs.readdirSync(out).map((f) => JSON.parse(fs.readFileSync(path.join(out, f), "utf8")));
+    const all = fs.readdirSync(out).map((f) => JSON.parse(fs.readFileSync(path.join(out, f), "utf8")));
+    // compendium Folder documents (weapons, armor, gear) are checked in folders.test.mjs
+    const docs = all.filter((d) => !String(d._key || "").startsWith("!folders!"));
     assert.ok(docs.length > 0, `${pack.name} is empty`);
     if (pack.type === "Actor") {
       for (const d of docs) {

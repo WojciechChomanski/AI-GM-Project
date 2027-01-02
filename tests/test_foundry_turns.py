@@ -50,7 +50,7 @@ def _fighter(weapon, armor, shield, stance, **extra):
 def built(tmp_path_factory):
     out = tmp_path_factory.mktemp("packs")
     B.build(str(out))
-    docs = lambda pack: [json.loads(p.read_text(encoding="utf-8")) for p in (out / pack).iterdir()]  # noqa: E731
+    docs = lambda pack: [json.loads(p.read_text(encoding="utf-8")) for p in (out / pack).iterdir() if not B.is_folder(json.loads(p.read_text(encoding="utf-8")))]  # noqa: E731
     return {"weapons": {d["system"]["source_id"]: d["system"] for d in docs("weapons")},
             "armor": {d["system"]["source_id"]: d["system"] for d in docs("armor")}}
 

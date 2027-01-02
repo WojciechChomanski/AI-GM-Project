@@ -45,7 +45,7 @@ def _fighter(weapon, armor, shield, stance):
 def built(tmp_path_factory):
     out = tmp_path_factory.mktemp("packs")
     B.build(str(out))
-    load = lambda pack: [json.loads(p.read_text(encoding="utf-8")) for p in (out / pack).iterdir()]  # noqa: E731
+    load = lambda pack: [json.loads(p.read_text(encoding="utf-8")) for p in (out / pack).iterdir() if not B.is_folder(json.loads(p.read_text(encoding="utf-8")))]  # noqa: E731
     return {"weapons": {d["system"]["source_id"]: d["system"] for d in load("weapons")},
             "armor": {d["system"]["source_id"]: d["system"] for d in load("armor")},
             "actors": {d["name"]: d for d in load("actors")}}
